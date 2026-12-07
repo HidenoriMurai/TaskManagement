@@ -1,0 +1,552 @@
+:root {
+  --text: #222831;
+  --text-sub: #6b7078;
+  --line: #d5d8de;
+  --surface: #ffffff;
+  --panel: #ebedf0;
+  --background: #f7f8fa;
+  --primary: #2f6fd0;
+  --danger: #c62f2f;
+  --shadow: 0 1px 3px rgba(20, 30, 50, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--background);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ---------- 共通の部品 ---------- */
+
+.button {
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.button:hover {
+  background: var(--panel);
+}
+
+.button-primary {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.button-primary:hover {
+  background: #275fb4;
+}
+
+.button-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.button-danger:hover {
+  background: #fdecec;
+}
+
+.icon-button {
+  padding: 2px 8px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-sub);
+  background: none;
+  border: none;
+  border-radius: 4px;
+}
+
+.icon-button:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.input {
+  padding: 7px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.field-message {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.empty {
+  color: var(--text-sub);
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  color: #fff;
+  background: var(--danger);
+}
+
+.error-banner .icon-button {
+  color: #fff;
+}
+
+/* 名前をクリックすると入力欄に変わる部分 */
+.editable {
+  max-width: 100%;
+  padding: 3px 6px;
+  text-align: left;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: text;
+}
+
+.editable:hover {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.editable-input {
+  width: 100%;
+  font-weight: bold;
+  padding: 3px 6px;
+}
+
+/* ---------- ヘッダー ---------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.app-title {
+  font-size: 18px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.board-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-size: 18px;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.mock-toggle {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text-sub);
+  border: 1px dashed #a6abb4;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- S-1 ボード一覧 ---------- */
+
+.board-list-page {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 40px;
+}
+
+.board-list-page h1 {
+  font-size: 20px;
+}
+
+.board-form {
+  display: flex;
+  gap: 12px;
+}
+
+.board-form .input {
+  width: 360px;
+}
+
+.board-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 280px);
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.board-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 120px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 8px;
+  border-top: 4px solid var(--primary);
+  box-shadow: var(--shadow);
+}
+
+.board-tile:hover {
+  box-shadow: 0 4px 12px rgba(20, 30, 50, 0.18);
+}
+
+.board-open {
+  padding: 0;
+  text-align: left;
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  background: none;
+  border: none;
+}
+
+/* 枠のどこを押してもボードが開くようにする */
+.board-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.board-tile .button {
+  position: relative;
+  align-self: flex-end;
+  margin-top: 12px;
+}
+
+/* ---------- S-2 ボード画面 ---------- */
+
+.board-page {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow: auto;
+  padding: 20px;
+}
+
+.list,
+.list-adder {
+  flex: 0 0 272px;
+}
+
+.list {
+  padding: 10px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+
+.list-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: grab;
+}
+
+.list-header > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 8px;
+}
+
+.card {
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.card:hover {
+  outline: 2px solid var(--primary);
+}
+
+.card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.card-label {
+  width: 40px;
+  height: 8px;
+  border-radius: 4px;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.priority-badge {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: bold;
+  border-radius: 4px;
+}
+
+.priority-high { color: #b42323; background: #fde4e4; }
+.priority-medium { color: #8a5a00; background: #fdf0d5; }
+.priority-low { color: #1f5aa6; background: #e3eefb; }
+.priority-none { background: var(--surface); }
+
+.card-due {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.card-due.overdue {
+  color: var(--danger);
+  font-weight: bold;
+}
+
+.add-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  text-align: left;
+  color: var(--text-sub);
+  background: none;
+  border: none;
+  border-radius: 6px;
+}
+
+.add-button:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.list-adder .add-button {
+  margin: 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px dashed #a6abb4;
+}
+
+.add-form {
+  margin-top: 8px;
+}
+
+.list-adder .add-form {
+  margin: 0;
+  padding: 10px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+
+.add-form .input {
+  width: 100%;
+}
+
+.add-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---------- ドラッグ＆ドロップ ---------- */
+
+.dragging {
+  opacity: 0.4;
+}
+
+.placeholder {
+  border: 2px dashed var(--primary);
+  border-radius: 8px;
+  background: rgba(47, 111, 208, 0.08);
+}
+
+.card-placeholder {
+  flex-shrink: 0;
+  height: 40px;
+}
+
+.list-placeholder {
+  flex: 0 0 272px;
+  min-height: 120px;
+}
+
+/* ---------- 小窓 (S-3、S-4、S-5) ---------- */
+
+.dialog {
+  padding: 24px;
+  color: var(--text);
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.card-dialog {
+  width: 560px;
+}
+
+.card-dialog .error-banner {
+  margin: -24px -24px 16px;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-title-input {
+  flex: 1;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.field-label {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--text-sub);
+}
+
+.label-picker {
+  display: flex;
+  gap: 10px;
+}
+
+.label-option {
+  width: 58px;
+  height: 30px;
+  font-size: 12px;
+  color: #111;
+  border: 3px solid transparent;
+  border-radius: 6px;
+}
+
+.label-option[aria-pressed="true"] {
+  border-color: var(--text);
+}
+
+.label-option[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.label-red { background: #e5534b; }
+.label-orange { background: #f0883e; }
+.label-yellow { background: #e3c341; }
+.label-green { background: #4cae6a; }
+.label-blue { background: #4a8fe7; }
+.label-purple { background: #9a6dd7; }
+
+.due-row {
+  display: flex;
+  gap: 12px;
+}
+
+.priority-picker {
+  display: flex;
+  gap: 10px;
+}
+
+.priority-option {
+  width: 58px;
+  height: 30px;
+  font-size: 12px;
+  font-weight: bold;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.priority-option[aria-pressed="true"] {
+  border: 3px solid var(--text);
+}
+
+.priority-option[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.add-heading {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.card-dialog textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.card-dialog > .button-danger {
+  margin-top: 20px;
+}
+
+.confirm-dialog {
+  width: 420px;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 17px;
+}
+
+.confirm-dialog p {
+  margin: 6px 0;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
