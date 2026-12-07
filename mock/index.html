@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>タスク管理 (モック)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <!-- S-1 のときに表示 -->
+    <span id="app-title" class="app-title">タスク管理</span>
+
+    <!-- S-2 のときに表示 -->
+    <div id="board-header" class="board-header" hidden>
+      <button type="button" id="back-button" class="button">← 一覧へ戻る</button>
+      <div id="board-name"></div>
+      <span class="hint">(名前をクリックして変更)</span>
+    </div>
+
+    <label class="mock-toggle">
+      <input type="checkbox" id="fail-toggle">
+      保存エラーを試す (モック専用)
+    </label>
+  </header>
+
+  <div id="page-error" class="error-banner" role="alert" hidden></div>
+
+  <!-- S-1 ボード一覧 -->
+  <main id="board-list-page" class="board-list-page">
+    <h1>ボード一覧</h1>
+    <form id="board-form" class="board-form" novalidate>
+      <input type="text" id="board-input" class="input" placeholder="新しいボード名を入力" aria-label="新しいボード名">
+      <button type="submit" class="button button-primary">作成</button>
+    </form>
+    <p id="board-form-message" class="field-message" hidden></p>
+    <p id="board-empty" class="empty" hidden>ボードがありません。名前を入力して、最初のボードを作りましょう。</p>
+    <ul id="board-tiles" class="board-tiles"></ul>
+  </main>
+
+  <!-- S-2 ボード画面 -->
+  <main id="board-page" class="board-page" hidden></main>
+
+  <!-- S-3 タスク詳細 -->
+  <dialog id="card-dialog" class="dialog card-dialog" aria-label="タスク詳細">
+    <div id="card-error" class="error-banner" role="alert" hidden></div>
+    <div class="card-title-row">
+      <input type="text" id="card-title" class="input card-title-input" aria-label="タイトル">
+      <button type="button" id="card-close" class="icon-button" aria-label="閉じる">×</button>
+    </div>
+    <p id="card-title-message" class="field-message" hidden></p>
+
+    <h2 class="field-label">ラベル</h2>
+    <div id="card-labels" class="label-picker"></div>
+
+    <h2 class="field-label">期限</h2>
+    <div class="due-row">
+      <input type="date" id="card-due" class="input" aria-label="期限">
+      <button type="button" id="card-due-clear" class="button">解除</button>
+    </div>
+
+    <h2 class="field-label">優先度</h2>
+    <div id="card-priority" class="priority-picker"></div>
+
+    <h2 class="field-label">説明</h2>
+    <textarea id="card-description" class="input" rows="6" aria-label="説明"></textarea>
+
+    <button type="button" id="card-delete" class="button button-danger">タスクを削除</button>
+  </dialog>
+
+  <!-- S-5 タスク追加 -->
+  <dialog id="add-dialog" class="dialog card-dialog" aria-labelledby="add-heading">
+    <div id="add-error" class="error-banner" role="alert" hidden></div>
+    <form id="add-form" novalidate>
+      <p id="add-heading" class="add-heading"></p>
+      <div class="card-title-row">
+        <input type="text" id="add-title" class="input card-title-input" placeholder="タイトルを入力 (必須)" aria-label="タイトル">
+        <button type="button" id="add-close" class="icon-button" aria-label="閉じる">×</button>
+      </div>
+      <p id="add-title-message" class="field-message" hidden></p>
+
+      <h2 class="field-label">ラベル</h2>
+      <div id="add-labels" class="label-picker"></div>
+
+      <h2 class="field-label">期限</h2>
+      <div class="due-row">
+        <input type="date" id="add-due" class="input" aria-label="期限">
+        <button type="button" id="add-due-clear" class="button">解除</button>
+      </div>
+
+      <h2 class="field-label">優先度</h2>
+      <div id="add-priority" class="priority-picker"></div>
+
+      <h2 class="field-label">説明</h2>
+      <textarea id="add-description" class="input" rows="5" aria-label="説明"></textarea>
+
+      <div class="dialog-actions">
+        <button type="button" id="add-cancel" class="button">キャンセル</button>
+        <button type="submit" class="button button-primary">追加</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- S-4 削除確認 -->
+  <dialog id="confirm-dialog" class="dialog confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <div id="confirm-body"></div>
+      <div class="dialog-actions">
+        <button class="button" value="cancel" autofocus>キャンセル</button>
+        <button class="button button-danger" value="delete">削除する</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
