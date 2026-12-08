@@ -1,62 +1,50 @@
 # TaskManagement
 
-Trello 風のタスク管理アプリです。内容は[要件定義書](docs/requirements.md)にまとめています。
+自分のタスクをカード (札) の形で並べて、状況をひと目で分かるようにする、Trello 風のタスク管理アプリです。個人開発を通して、Web アプリ開発を一通り学ぶことを目的にしています。
 
-## 開発の進め方
+[現在の状況](#現在の状況) ・ [はじめる](#はじめる) ・ [構成](#構成) ・ [API](#api) ・ [ドキュメント](#ドキュメント) ・ [開発の進め方](#開発の進め方)
 
-変更は、Issue を作る → ブランチを作る → PR を出す → マージする、の順で進めます。`main` への直接プッシュはできません。ブランチ名などの詳しいルールは [CLAUDE.md](CLAUDE.md) にあります。
+![ボード画面。「未着手」「作業中」「完了」の列に、タスクのカードが並んでいる](docs/images/board-screen.jpg)
 
-## 開発環境の動かし方
+*テストデータを表示したボード画面*
 
-Docker Desktop と Java 25、Node.js 24 が必要です。コマンドは、このフォルダ (リポジトリの一番上) で実行します。
+- 自分一人が、自分の PC の中だけで使います (ログインはありません)
+- ボード → リスト → タスクの 3 段階で整理します
+- タスクには、ラベル (6 色)、優先度、期限、説明文を持たせます
 
-### 1. データベースを起動する
+## 現在の状況
 
-先に Docker Desktop を起動しておきます。
+今は**表示だけ**ができます。追加や編集は、これから作ります。
+
+| 機能 | 状況 |
+|---|---|
+| ボード一覧の表示 | ✅ できる |
+| ボード画面の表示 (リストとタスク) | ✅ できる |
+| タスクのラベル、優先度、期限の表示 | ✅ できる |
+| 読み取りの API | ✅ できる |
+| 作成、名前の変更、削除 (段階 1) | ⬜ これから |
+| ドラッグ＆ドロップでの並べ替えと移動 (段階 2) | ⬜ これから |
+| タスク詳細の画面と編集 (段階 3) | ⬜ これから |
+
+段階ごとの内容と、完成の条件は[要件定義書](docs/requirements.md#11-開発の段階)にあります。
+
+## はじめる
+
+Docker Desktop、Java 25、Node.js 24 を用意し、Docker Desktop を起動しておきます。コマンドは、リポジトリの一番上のフォルダで実行します。
+
+**1. データベースを起動する**
 
 ```bash
 docker compose up -d --wait
 ```
 
-### 2. バックエンドを起動する
+**2. バックエンドを起動する**
 
 ```bash
 cd backend && ./gradlew bootRun
 ```
 
-初回の起動で、テーブルの作成とラベル 6 色の登録が自動で行われます。止める時は `Ctrl + C` を押します。
-
-### 3. 接続を確認する
-
-バックエンドを起動したまま、別のターミナルで実行します。`db` の `status` が `UP` なら接続できています。
-
-```bash
-curl http://127.0.0.1:8080/actuator/health
-```
-
-### 4. テストデータを入れて API を呼ぶ
-
-**ボード、リスト、タスクをすべて削除してから**、テストデータを入れます。残したいデータがある場合は実行しないでください。バックエンドを一度起動して、テーブルを作った後に実行します。
-
-```bash
-docker compose exec -T db psql -U taskmanagement -v ON_ERROR_STOP=1 -1 < backend/src/test/resources/sample-data.sql
-```
-
-バックエンドを起動したまま、タスクを取得します。
-
-```bash
-curl http://127.0.0.1:8080/api/lists/1/cards
-```
-
-```bash
-curl http://127.0.0.1:8080/api/cards/3
-```
-
-API の仕様は [docs/api.md](docs/api.md) にあります。
-
-### 5. 画面を表示する
-
-バックエンドを起動したまま、別のターミナルで実行します。最初の 1 回は、先に部品をインストールします。
+**3. 画面を起動する** (別のターミナル)
 
 ```bash
 npm --prefix frontend install
@@ -66,48 +54,69 @@ npm --prefix frontend install
 npm --prefix frontend run dev
 ```
 
-ブラウザで http://127.0.0.1:5173 を開くと、ボード一覧が表示されます。今は表示だけで、追加や編集はできません。
+**4. ブラウザで http://127.0.0.1:5173 を開く**
 
-### データベースの中を見る
+最初はボードがありません。画面で確認したい場合は、[テストデータを入れてください](docs/development.md#テストデータを入れる)。
 
-```bash
-docker compose exec db psql -U taskmanagement
+テストの実行や、ポートが使用中の場合の対処は[開発の手順](docs/development.md)にあります。
+
+## 構成
+
+```mermaid
+flowchart LR
+    B["ブラウザ"] --> F["フロントエンド<br>React + Vite<br>:5173"]
+    F -->|"/api を中継"| A["バックエンド<br>Spring Boot<br>:8080"]
+    A --> D[("PostgreSQL<br>:5432")]
 ```
 
-`\dt` でテーブルの一覧を表示し、`\q` で終了します。
+| 部分 | 主な技術 |
+|---|---|
+| フロントエンド | React 19、TypeScript 6.0、Vite 8、React Router 8、TanStack Query 5 |
+| バックエンド | Java 25、Spring Boot 4.2、Spring Data JPA、Flyway |
+| データベース | PostgreSQL 18 (Docker Compose で起動) |
+| テスト | JUnit、Testcontainers、Vitest、React Testing Library |
 
-### データベースを止める
+選んだ理由と詳しい版は[技術スタック](docs/tech-stack.md)にあります。
 
-データは残ります。
+### フォルダ
 
-```bash
-docker compose stop
-```
+| 場所 | 内容 |
+|---|---|
+| [`frontend/`](frontend/src) | 画面のコード |
+| [`backend/`](backend/src) | API とデータベース操作のコード |
+| [`docs/`](docs) | 要件や設計の文書 |
+| [`mock/`](mock) | 画面の認識合わせ用の試作 |
+| [`compose.yaml`](compose.yaml) | データベースを起動する設定 |
 
-`docker compose down -v` は、データもすべて削除します。
+## API
 
-## テスト
+| 呼び出し | 内容 |
+|---|---|
+| `GET /api/boards` | ボードの一覧 |
+| `GET /api/boards/{boardId}` | ボードと、その中のリスト |
+| `GET /api/lists/{listId}/cards` | リスト内のタスク |
+| `GET /api/cards/{cardId}` | タスク 1 件 |
 
-テスト用の PostgreSQL が自動で起動するので、Docker Desktop の起動が必要です。開発用のデータは変わりません。
+返る内容とエラーは [API の仕様](docs/api.md)にあります。
 
-```bash
-cd backend && ./gradlew test
-```
+## ドキュメント
 
-フロントエンドは、テストのほかに、コードチェック、整形の確認、ビルドができます。
+| 知りたいこと | 文書 |
+|---|---|
+| 何を作るか (全体) | [要件定義書](docs/requirements.md) |
+| 利用者が何をするか | [ユースケース](docs/use-cases.md) |
+| どんな画面があるか | [画面](docs/screens.md)、[画面の試作](mock/README.md) |
+| 何ができるか | [機能要件](docs/functional-requirements.md) |
+| どんな品質で動くか | [非機能要件](docs/non-functional-requirements.md) |
+| どんなデータを持つか | [データと ER 図](docs/data.md) |
+| どんな道具を使うか | [技術スタック](docs/tech-stack.md) |
+| API の呼び方 | [API の仕様](docs/api.md) |
+| 動かし方とテスト | [開発の手順](docs/development.md) |
 
-```bash
-npm --prefix frontend test
-```
+## 開発の進め方
 
-```bash
-npm --prefix frontend run lint
-```
+変更は、次の順で進めます。`main` への直接プッシュはできません。
 
-```bash
-npm --prefix frontend run format:check
-```
+[Issue](https://github.com/HidenoriMurai/TaskManagement/issues) を作る → ブランチを作る → [PR](https://github.com/HidenoriMurai/TaskManagement/pulls) を出す → マージする
 
-```bash
-npm --prefix frontend run build
-```
+ブランチ名などの詳しいルールは [CLAUDE.md](CLAUDE.md) にあります。開発には [Claude Code](https://claude.com/claude-code) を使っています。
