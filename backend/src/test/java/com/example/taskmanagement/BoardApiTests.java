@@ -132,6 +132,45 @@ class BoardApiTests {
 			.andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void listIsCreatedAtTheRightEnd() throws Exception {
+		postName("/api/boards/1/lists", "保留")
+			.andExpect(status().isCreated())
+			.andExpect(content().json("""
+					{"id": 6, "name": "保留"}
+					""", JsonCompareMode.STRICT));
+
+		assertThat(positionOfList(6)).isEqualTo(3);
+		mvc.perform(get("/api/boards/1"))
+			.andExpect(jsonPath("$.lists[3].name").value("保留"));
+	}
+
+	@Test
+	void firstListOfBoardStartsAtZero() throws Exception {
+		postName("/api/boards/3/lists", "未着手")
+			.andExpect(status().isCreated());
+
+		assertThat(positionOfList(6)).isZero();
+	}
+
+	@Test
+	void blankListNameIsRejected() throws Exception {
+		postName("/api/boards/1/lists", "\u3000")
+			.andExpect(status().isBadRequest());
+
+		assertThat(count("lists")).isEqualTo(5);
+	}
+
+	@Test
+	void listForUnknownBoardReturnsNotFound() throws Exception {
+		postName("/api/boards/999/lists", "未着手")
+			.andExpect(status().isNotFound());
+	}
+
+	private int positionOfList(long listId) {
+		return jdbc.queryForObject("SELECT position FROM lists WHERE id = ?", Integer.class, listId);
+	}
+
 	/** 名前だけの JSON を送る。テストの名前には、引用符などの JSON の記号を含めない。 */
 	private ResultActions postName(String path, String name) throws Exception {
 		return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)

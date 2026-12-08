@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.example.taskmanagement.dto.BoardDetailResponse;
 import com.example.taskmanagement.dto.BoardResponse;
+import com.example.taskmanagement.dto.ListResponse;
 import com.example.taskmanagement.dto.NameRequest;
 import com.example.taskmanagement.service.BoardService;
 
@@ -44,6 +45,12 @@ public class BoardController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public BoardResponse create(@Valid @RequestBody NameRequest request) {
 		return boardService.create(request.name());
+	}
+
+	@PostMapping("/{boardId}/lists")
+	@ResponseStatus(HttpStatus.CREATED)
+	public ListResponse createList(@PathVariable Long boardId, @Valid @RequestBody NameRequest request) {
+		return boardService.createList(boardId, request.name());
 	}
 
 }

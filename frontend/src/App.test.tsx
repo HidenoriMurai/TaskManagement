@@ -148,6 +148,37 @@ describe('ボードの登録', () => {
   });
 });
 
+describe('リストの登録', () => {
+  it('入力した名前を送り、右端に表示する', async () => {
+    const lists: { id: number; name: string }[] = [];
+    const bodies = {
+      '/api/boards/2': { id: 2, name: '引っ越し', lists },
+      '/api/lists/9/cards': [],
+    };
+    const sent = renderWithServer('/boards/2', bodies, (body) => {
+      lists.push({ id: 9, name: String(body.name) });
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ リストを追加' }));
+    type('リスト名', 'やること');
+    fireEvent.click(screen.getByRole('button', { name: '追加' }));
+
+    expect(await screen.findByRole('region', { name: 'やること' })).toBeDefined();
+    expect(sent).toEqual([{ path: '/api/boards/2/lists', body: { name: 'やること' } }]);
+  });
+
+  it('キャンセルすると、何も送らずに入力欄を閉じる', async () => {
+    const sent = renderWithServer('/boards/2', responses, () => {});
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ リストを追加' }));
+    type('リスト名', 'やること');
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
+
+    expect(screen.queryByRole('textbox', { name: 'リスト名' })).toBeNull();
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('ボード画面', () => {
   it('リストごとにタスクを表示する', async () => {
     renderAt('/boards/1');
