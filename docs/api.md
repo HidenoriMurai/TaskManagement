@@ -53,6 +53,22 @@ API は、画面とデータをやり取りする窓口です。今あるのは�
 
 番号の部分に数字以外を指定すると、400 を返します。
 
+## エラーで返る形
+
+400 と 404 は、ProblemDetail (エラー応答の標準形式、RFC 9457) の JSON で返します。`Content-Type` は `application/problem+json` です。
+
+```json
+{ "title": "Not Found", "status": 404, "detail": "ボードがありません" }
+```
+
+| 項目 | 内容 |
+|---|---|
+| title | 状態コードの名前 |
+| status | 状態コード |
+| detail | 理由。見つからない場合などは日本語、入力の形の誤りは英語 |
+
+画面は、状態コードだけを見て判断します。
+
 ## 登録で送る形
 
 JSON で送ります (`Content-Type: application/json`)。

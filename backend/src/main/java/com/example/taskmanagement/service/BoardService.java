@@ -7,13 +7,12 @@ import com.example.taskmanagement.dto.BoardResponse;
 import com.example.taskmanagement.dto.ListResponse;
 import com.example.taskmanagement.entity.Board;
 import com.example.taskmanagement.entity.TaskList;
+import com.example.taskmanagement.exception.ResourceNotFoundException;
 import com.example.taskmanagement.repository.BoardRepository;
 import com.example.taskmanagement.repository.TaskListRepository;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 /** ボードの読み取り、登録、変更、削除。 */
 @Service
@@ -73,8 +72,7 @@ public class BoardService {
 	}
 
 	private Board getBoard(Long boardId) {
-		return boards.findById(boardId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "ボードがありません"));
+		return boards.findById(boardId).orElseThrow(() -> new ResourceNotFoundException("ボードがありません"));
 	}
 
 }
