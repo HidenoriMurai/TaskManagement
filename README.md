@@ -14,7 +14,7 @@
 
 ## 現在の状況
 
-今は**表示と追加**ができます。名前の変更や削除は、これから作ります。
+今は**表示、追加、変更、並べ替え**ができます。削除は、これから作ります。
 
 | 機能 | 状況 |
 |---|---|
@@ -22,10 +22,11 @@
 | ボード画面の表示 (リストとタスク) | ✅ できる |
 | タスクのラベル、優先度、期限の表示 | ✅ できる |
 | ボード、リスト、タスクの追加 | ✅ できる |
-| 読み取りと登録の API | ✅ できる |
-| 名前の変更、削除 (段階 1) | ⬜ これから |
-| ドラッグ＆ドロップでの並べ替えと移動 (段階 2) | ⬜ これから |
-| タスク詳細の画面と編集 (段階 3) | ⬜ これから |
+| ボード名、リスト名の変更 | ✅ できる |
+| タスク詳細の画面と編集 | ✅ できる |
+| ドラッグ＆ドロップでの並べ替えと移動 | ✅ できる |
+| 読み取り、登録、変更の API | ✅ できる |
+| 削除と、削除の確認 | ⬜ これから |
 
 段階ごとの内容と、完成の条件は[要件定義書](docs/requirements.md#11-開発の段階)にあります。
 
@@ -72,7 +73,7 @@ flowchart LR
 
 | 部分 | 主な技術 |
 |---|---|
-| フロントエンド | React 19、TypeScript 6.0、Vite 8、React Router 8、TanStack Query 5 |
+| フロントエンド | React 19、TypeScript 6.0、Vite 8、React Router 8、TanStack Query 5、dnd-kit |
 | バックエンド | Java 25、Spring Boot 4.2、Spring Data JPA、Flyway |
 | データベース | PostgreSQL 18 (Docker Compose で起動) |
 | テスト | JUnit、Testcontainers、Vitest、React Testing Library |
@@ -101,6 +102,11 @@ flowchart LR
 | `POST /api/boards` | ボードの作成 |
 | `POST /api/boards/{boardId}/lists` | リストの追加 |
 | `POST /api/lists/{listId}/cards` | タスクの追加 |
+| `PUT /api/boards/{boardId}` | ボード名の変更 |
+| `PUT /api/lists/{listId}` | リスト名の変更 |
+| `PUT /api/cards/{cardId}` | タスクの内容の変更 |
+| `PUT /api/lists/{listId}/position` | リストの並べ替え |
+| `PUT /api/cards/{cardId}/position` | タスクの並べ替えと移動 |
 
 送る内容、返る内容、エラーは [API の仕様](docs/api.md)にあります。
 

@@ -14,7 +14,6 @@
 .boardName {
   margin: 0;
   font-size: 18px;
-  overflow-wrap: anywhere;
 }
 
 .page {

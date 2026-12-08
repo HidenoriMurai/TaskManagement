@@ -5,11 +5,20 @@
   border-radius: 10px;
 }
 
+/* 見出しをつかむと、リストを動かせる */
+.header {
+  margin-bottom: 8px;
+  cursor: grab;
+  user-select: none;
+}
+
+.dragging {
+  opacity: 0.4;
+}
+
 .name {
-  margin: 0 0 8px;
-  padding: 3px 6px;
+  margin: 0;
   font-size: 14px;
-  overflow-wrap: anywhere;
 }
 
 .cards {

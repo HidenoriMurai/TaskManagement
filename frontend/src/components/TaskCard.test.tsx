@@ -17,7 +17,7 @@ const card: Card = {
 function renderOn(today: Date) {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(today);
-  render(<TaskCard card={card} />);
+  render(<TaskCard card={card} onOpen={() => {}} />);
   return screen.getByText('期限 12/08');
 }
 

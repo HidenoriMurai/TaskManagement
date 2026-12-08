@@ -1,0 +1,30 @@
+.box {
+  min-width: 0;
+}
+
+.box p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+/* ふだんは見出しの文字に見せて、重ねると押せることが分かるようにする */
+.name {
+  max-width: 100%;
+  padding: 2px 6px;
+  font-weight: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border-color: transparent;
+}
+
+.name:hover {
+  border-color: var(--line);
+}
+
+.input {
+  width: 100%;
+  padding: 2px 6px;
+  font-weight: inherit;
+}

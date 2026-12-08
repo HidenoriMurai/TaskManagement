@@ -56,6 +56,7 @@ Lombok (定型コードを自動で作る道具) は使いません。Java の r
 | Vite の React 対応 | @vitejs/plugin-react | 6.3.1 | Vite で React を扱うための追加部品 |
 | 画面の切り替え | React Router | 8.5.3 | ボード一覧 (S-1) とボード画面 (S-2) を URL で分ける |
 | バックエンドとの通信 | TanStack Query、fetch (ブラウザの標準機能) | 5.108.6 | 読み込み中や保存に失敗したときの扱いを書きやすい (N-06) |
+| ドラッグ＆ドロップ | @dnd-kit/core、@dnd-kit/sortable、@dnd-kit/utilities | 6.3.1、10.0.0、3.2.2 | リストとタスクの並べ替えと移動 (F-14、F-24、F-25)。新しい `@dnd-kit/react` は、まだ 0.x 版 (仕様が変わりやすい段階) のため使わない |
 | 見た目 | CSS Modules (Vite の標準機能) | - | 部品ごとに CSS を分けられる。[モック](../mock/README.md)の見た目を流用しやすい |
 | テスト | Vitest | 5.1.2 | Vite と組み合わせやすい |
 | 画面のテスト | React Testing Library | 16.3.3 | 利用者の目線で画面を確認できる |
@@ -64,15 +65,6 @@ Lombok (定型コードを自動で作る道具) は使いません。Java の r
 | TypeScript のコードチェック | typescript-eslint | 8.75.0 | ESLint で TypeScript を扱う |
 | React のコードチェック | eslint-plugin-react-hooks | 7.1.1 | React の書き方の間違いを指摘する |
 | 整形 | Prettier | 3.10.2 | 書き方を自動でそろえる |
-
-### これから追加するもの
-
-| 役割 | 使うもの | 予定のバージョン | 理由 |
-|---|---|---|---|
-| ドラッグ＆ドロップ | `@dnd-kit/core` | 6.3.1 | リストとタスクの並べ替えと移動 (F-14、F-24、F-25) |
-| ドラッグ＆ドロップの並べ替え | `@dnd-kit/sortable` | 10.0.0 | 同上 |
-
-dnd-kit には新しい `@dnd-kit/react` もありますが、まだ 0.x 版 (仕様が変わりやすい段階) のため使いません。ドラッグ＆ドロップを作る段階 2 の開始時に、版を含めてもう一度確認します。
 
 ## データベースと開発環境
 

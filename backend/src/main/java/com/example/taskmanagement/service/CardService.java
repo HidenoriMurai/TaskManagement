@@ -1,5 +1,6 @@
 package com.example.taskmanagement.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * タスクの読み取りと登録。ラベルなどは使う時に DB から読むので、
+ * タスクの読み取り、登録、変更、移動。ラベルなどは使う時に DB から読むので、
  * 返す形への変換まで、このクラスのトランザクション (一連の DB 操作) の中で行う。
  */
 @Service
@@ -50,9 +51,7 @@ public class CardService {
 	}
 
 	public CardResponse findById(Long cardId) {
-		return cards.findById(cardId)
-			.map(CardResponse::from)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+		return CardResponse.from(getCard(cardId));
 	}
 
 	/** リストの一番下にタスクを追加する。 */
@@ -64,11 +63,68 @@ public class CardService {
 			.map(last -> last.getPosition() + 1)
 			.orElse(0);
 		Card card = new Card(list, request.title(), position);
+		apply(card, request);
+		return CardResponse.from(cards.save(card));
+	}
+
+	/** タスクの内容を置き換える。所属リストと並び順は変えない。 */
+	@Transactional
+	public CardResponse update(Long cardId, CardRequest request) {
+		Card card = getCard(cardId);
+		apply(card, request);
+		return CardResponse.from(card);
+	}
+
+	/**
+	 * タスクを、指定したリストの position 番目へ移す。末尾より大きい position は、末尾にする。
+	 * 移動先と移動元の番号は、0 から振り直す。
+	 */
+	@Transactional
+	public CardResponse move(Long cardId, Long listId, int position) {
+		Card card = getCard(cardId);
+		TaskList source = card.getList();
+		// 送られた内容の誤りなので、400 にする。別のボードへは移せない
+		TaskList target = lists.findById(listId)
+			.filter(list -> list.getBoard().getId().equals(source.getBoard().getId()))
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "移動先のリストがありません"));
+
+		List<Card> targetCards = cardsExcept(target, card);
+		targetCards.add(Math.min(position, targetCards.size()), card);
+		if (!source.getId().equals(target.getId())) {
+			renumber(cardsExcept(source, card));
+			card.setList(target);
+		}
+		renumber(targetCards);
+		return CardResponse.from(card);
+	}
+
+	/** リスト内のタスクを上から順に並べたもの。指定したタスクは除く。 */
+	private List<Card> cardsExcept(TaskList list, Card excluded) {
+		List<Card> others = new ArrayList<>(cards.findByListIdOrderByPositionAsc(list.getId()));
+		others.removeIf(card -> card.getId().equals(excluded.getId()));
+		return others;
+	}
+
+	private static void renumber(List<Card> ordered) {
+		for (int i = 0; i < ordered.size(); i++) {
+			ordered.get(i).setPosition(i);
+		}
+	}
+
+	private Card getCard(Long cardId) {
+		return cards.findById(cardId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+	}
+
+	/** 受け取った内容を、タスクに書き込む。 */
+	private void apply(Card card, CardRequest request) {
+		card.setTitle(request.title());
 		card.setDescription(request.description());
 		card.setDueDate(request.dueDate());
 		card.setPriority(toPriority(request.priority()));
-		card.getLabels().addAll(findLabels(request.labelIds()));
-		return CardResponse.from(cards.save(card));
+		List<Label> selected = findLabels(request.labelIds());
+		card.getLabels().clear();
+		card.getLabels().addAll(selected);
 	}
 
 	/** 受け取るのは小文字 (high など)。値の範囲は、CardRequest で検査済み。 */

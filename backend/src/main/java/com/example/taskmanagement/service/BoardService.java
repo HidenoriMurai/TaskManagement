@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** ボードの読み取りと登録。 */
+/** ボードの読み取り、登録、変更。 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -47,6 +47,14 @@ public class BoardService {
 	@Transactional
 	public BoardResponse create(String name) {
 		return BoardResponse.from(boards.save(new Board(name)));
+	}
+
+	/** 読み込んだエンティティを書き換えると、トランザクションの終わりに DB へ反映される。 */
+	@Transactional
+	public BoardResponse rename(Long boardId, String name) {
+		Board board = getBoard(boardId);
+		board.setName(name);
+		return BoardResponse.from(board);
 	}
 
 	/** ボードの右端にリストを追加する。 */

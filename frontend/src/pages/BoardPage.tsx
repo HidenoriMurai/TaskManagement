@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
-import { ApiError, getBoard } from '../api/client';
+import { ApiError, getBoard, updateBoard } from '../api/client';
 import AddList from '../components/AddList';
+import BoardLists from '../components/BoardLists';
+import EditableName from '../components/EditableName';
 import Header from '../components/Header';
-import ListColumn from '../components/ListColumn';
 import Message from '../components/Message';
 import styles from './BoardPage.module.css';
 
@@ -24,7 +25,17 @@ export default function BoardPage() {
         <Link to="/" className={styles.back}>
           ← 一覧へ戻る
         </Link>
-        {board && <h1 className={styles.boardName}>{board.name}</h1>}
+        {board && (
+          <EditableName
+            key={board.id}
+            as="h1"
+            className={styles.boardName}
+            label="ボード名"
+            value={board.name}
+            save={(name) => updateBoard(board.id, name)}
+            queryKey={['boards']}
+          />
+        )}
       </Header>
       <main className={styles.page}>
         {notFound ? (
@@ -36,9 +47,7 @@ export default function BoardPage() {
         ) : (
           <>
             {board.lists.length === 0 && <Message>リストがありません。</Message>}
-            {board.lists.map((list) => (
-              <ListColumn key={list.id} list={list} />
-            ))}
+            <BoardLists key={`lists-${board.id}`} board={board} />
             {/* key を付けて、別のボードへ移ったら入力中の内容を捨てる */}
             <AddList key={board.id} boardId={board.id} />
           </>

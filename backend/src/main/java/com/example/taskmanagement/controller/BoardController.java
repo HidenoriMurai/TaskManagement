@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -45,6 +46,12 @@ public class BoardController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public BoardResponse create(@Valid @RequestBody NameRequest request) {
 		return boardService.create(request.name());
+	}
+
+	/** 名前を変更する。 */
+	@PutMapping("/{boardId}")
+	public BoardResponse rename(@PathVariable Long boardId, @Valid @RequestBody NameRequest request) {
+		return boardService.rename(boardId, request.name());
 	}
 
 	@PostMapping("/{boardId}/lists")

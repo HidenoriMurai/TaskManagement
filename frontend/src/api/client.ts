@@ -1,4 +1,4 @@
-import type { Board, BoardDetail, Card, Label, NewCard, TaskList } from './types';
+import type { Board, BoardDetail, Card, CardContent, Label, TaskList } from './types';
 
 /** API がエラーを返したときの例外。status で、見つからない (404) などを区別する。 */
 export class ApiError extends Error {
@@ -20,12 +20,16 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 const getJson = <T>(path: string) => requestJson<T>(path);
 
-const postJson = <T>(path: string, body: unknown) =>
+const sendJson = <T>(method: 'POST' | 'PUT', path: string, body: unknown) =>
   requestJson<T>(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+
+const postJson = <T>(path: string, body: unknown) => sendJson<T>('POST', path, body);
+
+const putJson = <T>(path: string, body: unknown) => sendJson<T>('PUT', path, body);
 
 export const getBoards = () => getJson<Board[]>('/api/boards');
 
@@ -33,12 +37,27 @@ export const createBoard = (name: string) => postJson<Board>('/api/boards', { na
 
 export const getBoard = (boardId: number) => getJson<BoardDetail>(`/api/boards/${boardId}`);
 
+export const updateBoard = (boardId: number, name: string) =>
+  putJson<Board>(`/api/boards/${boardId}`, { name });
+
+export const updateList = (listId: number, name: string) =>
+  putJson<TaskList>(`/api/lists/${listId}`, { name });
+
 export const createList = (boardId: number, name: string) =>
   postJson<TaskList>(`/api/boards/${boardId}/lists`, { name });
 
+export const moveList = (listId: number, position: number) =>
+  putJson<TaskList>(`/api/lists/${listId}/position`, { position });
+
+export const moveCard = (cardId: number, listId: number, position: number) =>
+  putJson<Card>(`/api/cards/${cardId}/position`, { listId, position });
+
 export const getCards = (listId: number) => getJson<Card[]>(`/api/lists/${listId}/cards`);
 
-export const createCard = (listId: number, card: NewCard) =>
+export const createCard = (listId: number, card: CardContent) =>
   postJson<Card>(`/api/lists/${listId}/cards`, card);
+
+export const updateCard = (cardId: number, card: CardContent) =>
+  putJson<Card>(`/api/cards/${cardId}`, card);
 
 export const getLabels = () => getJson<Label[]>('/api/labels');

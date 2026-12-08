@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * タスクを登録するときに受け取る形。必須はタイトルだけ (F-21)。
+ * タスクを登録、変更するときに受け取る形。必須はタイトルだけ (F-21)。
  * タイトルは 1〜100 文字 (N-04)。期限は「2026-12-31」の形で受け取る。
  */
 public record CardRequest(
