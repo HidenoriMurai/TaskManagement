@@ -42,7 +42,7 @@ public class BoardController {
 		return boardService.findById(boardId);
 	}
 
-	/** @Valid で入力を検査し、不正なら 400 を返す。 */
+	/** 入力を {@code @Valid} で検査し、不正なら 400 を返す。 */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public BoardResponse create(@Valid @RequestBody NameRequest request) {

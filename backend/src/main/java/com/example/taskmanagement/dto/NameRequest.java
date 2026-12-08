@@ -8,7 +8,7 @@ public record NameRequest(@NotBlank @Size(max = 100) String name) {
 
 	public NameRequest {
 		// 検査の前に、前後の空白を取り除く。@NotBlank だけでは、全角空白を通してしまう
-		name = name == null ? null : name.strip();
+		name = name == null ? null : Spaces.strip(name);
 	}
 
 }

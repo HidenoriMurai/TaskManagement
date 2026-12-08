@@ -5,12 +5,11 @@ import java.util.List;
 
 import com.example.taskmanagement.dto.ListResponse;
 import com.example.taskmanagement.entity.TaskList;
+import com.example.taskmanagement.exception.ResourceNotFoundException;
 import com.example.taskmanagement.repository.TaskListRepository;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 /** リストの名前の変更、移動、削除。 */
 @Service
@@ -42,7 +41,7 @@ public class ListService {
 	}
 
 	/**
-	 * 中のタスクは、データベースの ON DELETE CASCADE で一緒に消える。
+	 * 中のタスクは、データベースの ON DELETE CASCADE で一緒に消える。<br>
 	 * 残るリストの番号は詰めない。順番は変わらず、次の移動で振り直す。
 	 */
 	public void delete(Long listId) {
@@ -50,8 +49,7 @@ public class ListService {
 	}
 
 	private TaskList getList(Long listId) {
-		return lists.findById(listId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません"));
+		return lists.findById(listId).orElseThrow(() -> new ResourceNotFoundException("リストがありません"));
 	}
 
 }

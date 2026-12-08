@@ -31,6 +31,8 @@
 | 入力チェック | Bean Validation (Hibernate Validator) | 9.1.6 | 名前やタイトルの文字数と空白を確認する (N-04) |
 | テスト | JUnit | 6.1.3 | Java の標準的なテストの道具 |
 | テスト用のデータベース | Testcontainers | 2.0.5 | テスト用の本物の PostgreSQL を起動して確認できる |
+| 整形のチェック | Spring Java Format | 0.0.48 | Spring 本体と同じ書き方にそろえる |
+| コードチェック | Error Prone (Gradle の追加部品は 5.2.0) | 2.53.0 | コンパイルのときに、バグになりやすい書き方を指摘する |
 
 上の道具は、すべて追加済みです。加えて Spring Boot Actuator を入れ、アプリとデータベースの状態を `/actuator/health` で確認できるようにしています。
 
@@ -64,6 +66,8 @@ Lombok (定型コードを自動で作る道具) は使いません。Java の r
 | コードチェック | ESLint | 10.16.0 | 間違いやすい書き方を指摘する |
 | TypeScript のコードチェック | typescript-eslint | 8.75.0 | ESLint で TypeScript を扱う |
 | React のコードチェック | eslint-plugin-react-hooks | 7.1.1 | React の書き方の間違いを指摘する |
+| 通信の書き方のチェック | @tanstack/eslint-plugin-query | 5.108.6 | TanStack Query の使い方の間違いを指摘する |
+| 開発中の反映のチェック | eslint-plugin-react-refresh | 0.5.8 | 変更がすぐ画面に反映される仕組みを壊す書き方を指摘する |
 | 整形 | Prettier | 3.10.2 | 書き方を自動でそろえる |
 
 ## データベースと開発環境

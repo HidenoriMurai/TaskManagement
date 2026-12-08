@@ -47,8 +47,7 @@ public class Card {
 
 	/** 付いているラベル。中間テーブル card_labels を JPA が読み書きする。 */
 	@ManyToMany
-	@JoinTable(name = "card_labels",
-			joinColumns = @JoinColumn(name = "card_id"),
+	@JoinTable(name = "card_labels", joinColumns = @JoinColumn(name = "card_id"),
 			inverseJoinColumns = @JoinColumn(name = "label_id"))
 	private Set<Label> labels = new LinkedHashSet<>();
 

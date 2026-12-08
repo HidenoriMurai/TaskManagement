@@ -20,9 +20,7 @@ public class LabelService {
 	}
 
 	public List<LabelResponse> findAll() {
-		return labels.findAllByOrderByIdAsc().stream()
-			.map(LabelResponse::from)
-			.toList();
+		return labels.findAllByOrderByIdAsc().stream().map(LabelResponse::from).toList();
 	}
 
 }

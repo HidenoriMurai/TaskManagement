@@ -9,21 +9,15 @@ import com.example.taskmanagement.entity.Card;
 import com.example.taskmanagement.entity.Priority;
 
 /**
- * API が返すタスク 1 件の形。エンティティをそのまま返さないことで、
+ * API が返すタスク 1 件の形。エンティティをそのまま返さないことで、<br>
  * テーブルの作りを変えても API の形を保てる。
  */
-public record CardResponse(
-		Long id,
-		Long listId,
-		String title,
-		String description,
-		LocalDate dueDate,
-		String priority,
-		int position,
-		List<LabelResponse> labels) {
+public record CardResponse(Long id, Long listId, String title, String description, LocalDate dueDate, String priority,
+		int position, List<LabelResponse> labels) {
 
 	public static CardResponse from(Card card) {
-		List<LabelResponse> labels = card.getLabels().stream()
+		List<LabelResponse> labels = card.getLabels()
+			.stream()
 			.map(LabelResponse::from)
 			.sorted(Comparator.comparing(LabelResponse::id))
 			.toList();

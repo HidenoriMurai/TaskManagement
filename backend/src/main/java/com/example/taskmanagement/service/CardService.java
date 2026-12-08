@@ -11,17 +11,17 @@ import com.example.taskmanagement.entity.Card;
 import com.example.taskmanagement.entity.Label;
 import com.example.taskmanagement.entity.Priority;
 import com.example.taskmanagement.entity.TaskList;
+import com.example.taskmanagement.exception.InvalidRequestException;
+import com.example.taskmanagement.exception.ResourceNotFoundException;
 import com.example.taskmanagement.repository.CardRepository;
 import com.example.taskmanagement.repository.LabelRepository;
 import com.example.taskmanagement.repository.TaskListRepository;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
- * タスクの読み取り、登録、変更、移動、削除。ラベルなどは使う時に DB から読むので、
+ * タスクの読み取り、登録、変更、移動、削除。ラベルなどは使う時に DB から読むので、<br>
  * 返す形への変換まで、このクラスのトランザクション (一連の DB 操作) の中で行う。
  */
 @Service
@@ -43,11 +43,9 @@ public class CardService {
 	public List<CardResponse> findByList(Long listId) {
 		// 「タスクがないリスト」と「存在しないリスト」を区別する
 		if (!lists.existsById(listId)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません");
+			throw new ResourceNotFoundException("リストがありません");
 		}
-		return cards.findByListIdOrderByPositionAsc(listId).stream()
-			.map(CardResponse::from)
-			.toList();
+		return cards.findByListIdOrderByPositionAsc(listId).stream().map(CardResponse::from).toList();
 	}
 
 	public CardResponse findById(Long cardId) {
@@ -57,11 +55,8 @@ public class CardService {
 	/** リストの一番下にタスクを追加する。 */
 	@Transactional
 	public CardResponse create(Long listId, CardRequest request) {
-		TaskList list = lists.findById(listId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません"));
-		int position = cards.findFirstByListIdOrderByPositionDesc(listId)
-			.map(last -> last.getPosition() + 1)
-			.orElse(0);
+		TaskList list = lists.findById(listId).orElseThrow(() -> new ResourceNotFoundException("リストがありません"));
+		int position = cards.findFirstByListIdOrderByPositionDesc(listId).map(last -> last.getPosition() + 1).orElse(0);
 		Card card = new Card(list, request.title(), position);
 		apply(card, request);
 		return CardResponse.from(cards.save(card));
@@ -82,7 +77,7 @@ public class CardService {
 	}
 
 	/**
-	 * タスクを、指定したリストの position 番目へ移す。末尾より大きい position は、末尾にする。
+	 * タスクを、指定したリストの position 番目へ移す。末尾より大きい position は、末尾にする。<br>
 	 * 移動先と移動元の番号は、0 から振り直す。
 	 */
 	@Transactional
@@ -92,7 +87,7 @@ public class CardService {
 		// 送られた内容の誤りなので、400 にする。別のボードへは移せない
 		TaskList target = lists.findById(listId)
 			.filter(list -> list.getBoard().getId().equals(source.getBoard().getId()))
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "移動先のリストがありません"));
+			.orElseThrow(() -> new InvalidRequestException("移動先のリストがありません"));
 
 		List<Card> targetCards = cardsExcept(target, card);
 		targetCards.add(Math.min(position, targetCards.size()), card);
@@ -118,8 +113,7 @@ public class CardService {
 	}
 
 	private Card getCard(Long cardId) {
-		return cards.findById(cardId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+		return cards.findById(cardId).orElseThrow(() -> new ResourceNotFoundException("タスクがありません"));
 	}
 
 	/** 受け取った内容を、タスクに書き込む。 */
@@ -141,7 +135,7 @@ public class CardService {
 	private List<Label> findLabels(Set<Long> labelIds) {
 		List<Label> found = labels.findAllById(labelIds);
 		if (found.size() != labelIds.size()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ラベルがありません");
+			throw new InvalidRequestException("ラベルがありません");
 		}
 		return found;
 	}
