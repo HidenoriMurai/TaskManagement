@@ -31,6 +31,8 @@
 | 入力チェック | Bean Validation | 名前やタイトルの文字数と空白を確認する (N-04) |
 | テスト | JUnit、Testcontainers | テスト用の本物の PostgreSQL を起動して確認できる |
 
+最初のひな形には、Spring Web MVC、Bean Validation、JUnit だけを入れています。Spring Data JPA、Flyway、Testcontainers は、データベースを使い始める時に追加します。接続先のデータベースがないと、起動に失敗するためです。
+
 Lombok (定型コードを自動で作る道具) は使いません。Java の record (データをまとめる簡潔な書き方) で足ります。
 
 ## フロントエンド
@@ -52,6 +54,8 @@ dnd-kit には新しい `@dnd-kit/react` もありますが、まだ 0.x 版 (�
 
 ## データベースと開発環境
 
+PostgreSQL と Docker Compose は、データベースを使い始める段階から使います。それまでは、Docker を起動しなくてもバックエンドが動きます。
+
 | 役割 | 使うもの | 理由 |
 |---|---|---|
 | データベース | PostgreSQL 18 | 19 は出たばかりのため、情報の多い 18 を使う |
@@ -69,12 +73,12 @@ dnd-kit には新しい `@dnd-kit/react` もありますが、まだ 0.x 版 (�
 |---|---|
 | `backend/` | バックエンドのコード |
 | `frontend/` | フロントエンドのコード |
-| `compose.yaml` | データベースを起動する設定 |
+| `compose.yaml` | データベースを起動する設定 (データベースを使い始める時に作る) |
 
 ## 準備の状況
 
 | 道具 | 状況 (2026-12-08) |
 |---|---|
 | Node.js 24 | 導入済み |
-| Docker | 導入済み |
-| Java 25 | 未導入。ひな形を作る前に入れる |
+| Docker | 導入済み (データベースを使い始める時から使う) |
+| Java 25 | 導入済み (Temurin) |
