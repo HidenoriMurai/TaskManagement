@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError, getBoard } from '../api/client';
+import AddList from '../components/AddList';
 import Header from '../components/Header';
 import ListColumn from '../components/ListColumn';
 import Message from '../components/Message';
@@ -32,10 +33,15 @@ export default function BoardPage() {
           <Message error={error !== null}>
             {error ? 'ボードを取得できませんでした。' : '読み込み中…'}
           </Message>
-        ) : board.lists.length === 0 ? (
-          <Message>リストがありません。</Message>
         ) : (
-          board.lists.map((list) => <ListColumn key={list.id} list={list} />)
+          <>
+            {board.lists.length === 0 && <Message>リストがありません。</Message>}
+            {board.lists.map((list) => (
+              <ListColumn key={list.id} list={list} />
+            ))}
+            {/* key を付けて、別のボードへ移ったら入力中の内容を捨てる */}
+            <AddList key={board.id} boardId={board.id} />
+          </>
         )}
       </main>
     </>

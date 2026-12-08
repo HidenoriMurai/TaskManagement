@@ -1,0 +1,13 @@
+.open {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  color: var(--text-sub);
+  border-style: dashed;
+}
+
+.panel {
+  flex: 0 0 272px;
+  padding: 10px;
+  background: var(--panel);
+  border-radius: 10px;
+}

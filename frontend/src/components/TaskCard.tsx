@@ -1,21 +1,7 @@
-import type { Card, LabelColor, Priority } from '../api/types';
+import type { Card } from '../api/types';
 import { isOverdue } from '../utils/date';
+import { LABEL_NAMES, PRIORITY_NAMES } from '../utils/names';
 import styles from './TaskCard.module.css';
-
-const LABEL_NAMES: Record<LabelColor, string> = {
-  red: '赤',
-  orange: '橙',
-  yellow: '黄',
-  green: '緑',
-  blue: '青',
-  purple: '紫',
-};
-
-const PRIORITY_NAMES: Record<Priority, string> = {
-  high: '高',
-  medium: '中',
-  low: '低',
-};
 
 /** ボード画面のタスク 1 件。ラベル、タイトル、優先度、期限を表示する (F-34)。 */
 export default function TaskCard({ card }: { card: Card }) {

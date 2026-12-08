@@ -7,3 +7,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
+
+// テスト環境 (jsdom) は <dialog> を開く機能を持たないので、開いた印を付けるだけの代わりを用意する
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
