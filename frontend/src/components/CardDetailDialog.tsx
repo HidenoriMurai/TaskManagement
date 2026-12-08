@@ -103,8 +103,17 @@ export default function CardDetailDialog({ card, list, onClose }: Props) {
   /** 入力中の内容を保存してから閉じる。保存できなければ、開いたままにする。 */
   async function close() {
     // 入力欄から離れると、その内容が保存される
-    (document.activeElement as HTMLElement | null)?.blur();
-    if (await lastSave.current) {
+    const leaveField = () => (document.activeElement as HTMLElement | null)?.blur();
+    let waited: Promise<boolean>;
+    let succeeded: boolean;
+    leaveField();
+    // 待つ間にも変更できるので、新しい保存がなくなるまで待つ
+    do {
+      waited = lastSave.current;
+      succeeded = await waited;
+      leaveField();
+    } while (waited !== lastSave.current);
+    if (succeeded) {
       onClose();
     }
   }

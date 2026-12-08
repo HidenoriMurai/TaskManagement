@@ -13,10 +13,11 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getCards, moveCard as saveCardMove, moveList as saveListMove } from '../api/client';
 import type { BoardDetail, TaskList } from '../api/types';
+import { useMoveQueue } from '../hooks/useMoveQueue';
 import { type CardsByList, findCard, moveCard } from '../utils/move';
 import styles from './BoardLists.module.css';
 import ListColumn from './ListColumn';
@@ -73,25 +74,8 @@ export default function BoardLists({ board }: { board: BoardDetail }) {
   const lists = pending.lists ?? board.lists;
   const cards = preview ?? pending.cards ?? saved;
 
-  const queryClient = useQueryClient();
-  const move = useMutation({
-    mutationKey: ['move'],
-    mutationFn: (request: () => Promise<unknown>) => request(),
-    // 続けて動かしても、1 件ずつ順番に送る
-    scope: { id: 'move' },
-    onSettled: async () => {
-      // 後の移動が残っている間は、画面の並びをそのままにする
-      if (queryClient.isMutating({ mutationKey: ['move'] }) > 1) {
-        return;
-      }
-      // サーバーの並びを取り直す。保存に失敗した場合は、元の並びに戻る
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['boards', board.id] }),
-        queryClient.invalidateQueries({ queryKey: ['cards'] }),
-      ]);
-      setPending({});
-    },
-  });
+  // 保存が終わって取り直したら、画面側で持っていた並びを捨てる
+  const moves = useMoveQueue(board.id, () => setPending({}));
 
   // 少し動かすまではドラッグにしない。クリックで、詳細や名前の変更ができるようにする
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
@@ -137,7 +121,7 @@ export default function BoardLists({ board }: { board: BoardDetail }) {
       return;
     }
     setPending((current) => ({ ...current, lists: arrayMove(lists, from, to) }));
-    move.mutate(() => saveListMove(id, to));
+    moves.send(() => saveListMove(id, to));
   }
 
   function dropCard(id: number, to: Item) {
@@ -156,7 +140,7 @@ export default function BoardLists({ board }: { board: BoardDetail }) {
       return;
     }
     setPending((value) => ({ ...value, cards: next }));
-    move.mutate(() => saveCardMove(id, after.listId, after.index));
+    moves.send(() => saveCardMove(id, after.listId, after.index));
   }
 
   function end({ active, over: target }: DragEndEvent) {
@@ -205,7 +189,7 @@ export default function BoardLists({ board }: { board: BoardDetail }) {
         {draggedCard && <TaskCard card={draggedCard} onOpen={() => {}} />}
         {draggedList && <div className={styles.draggedList}>{draggedList.name}</div>}
       </DragOverlay>
-      {move.isError && (
+      {moves.failed && (
         <p className={styles.error} role="alert">
           移動を保存できませんでした。
         </p>

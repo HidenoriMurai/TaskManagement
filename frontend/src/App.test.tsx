@@ -442,6 +442,32 @@ describe('タスク詳細', () => {
     expect(sent[0].body).toEqual({ ...current, description: 'メモ' });
   });
 
+  it('閉じるのを待つ間の変更が失敗したら、閉じない (N-06)', async () => {
+    // 変更の応答を、テストから好きな時に返せるようにする
+    const replies: ((status: number) => void)[] = [];
+    const card = (responses['/api/lists/1/cards'] as Card[])[0];
+    vi.stubGlobal('fetch', (path: string, init?: RequestInit) =>
+      init?.method
+        ? new Promise<Response>((resolve) => {
+            replies.push((status) => resolve(Response.json(card, { status })));
+          })
+        : Promise.resolve(Response.json(responses[path])),
+    );
+    renderApp('/boards/1');
+
+    const dialog = await openDetail();
+    fireEvent.click(dialog.getByRole('radio', { name: '高' }));
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+    fireEvent.click(dialog.getByRole('button', { name: '閉じる' }));
+    fireEvent.click(dialog.getByRole('radio', { name: '低' }));
+    replies[0](200);
+    await vi.waitFor(() => expect(replies).toHaveLength(2));
+    replies[1](500);
+
+    expect(await dialog.findByText('保存できませんでした。')).toBeDefined();
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
   it('保存に失敗したら閉じずに知らせ、保存せずに閉じることもできる (N-06)', async () => {
     renderAt('/boards/1');
 
