@@ -43,8 +43,7 @@ class RepositoryTests {
 
 	@Test
 	void sixLabelsAreRegistered() {
-		assertThat(labels.findAllByOrderByIdAsc())
-			.extracting(Label::getColor)
+		assertThat(labels.findAllByOrderByIdAsc()).extracting(Label::getColor)
 			.containsExactly("red", "orange", "yellow", "green", "blue", "purple");
 	}
 
@@ -67,8 +66,7 @@ class RepositoryTests {
 		assertThat(found.getPriority()).isEqualTo(Priority.HIGH);
 		assertThat(found.getLabels()).extracting(Label::getColor).containsExactly("red");
 		assertThat(found.getList().getBoard().getCreatedAt()).isNotNull();
-		assertThat(entityManager.createNativeQuery("SELECT priority FROM cards").getSingleResult())
-			.isEqualTo("high");
+		assertThat(entityManager.createNativeQuery("SELECT priority FROM cards").getSingleResult()).isEqualTo("high");
 	}
 
 	@Test
@@ -80,11 +78,9 @@ class RepositoryTests {
 		cards.save(new Card(first, "上のタスク", 0));
 		reload();
 
-		assertThat(lists.findByBoardIdOrderByPositionAsc(board.getId()))
-			.extracting(TaskList::getId)
+		assertThat(lists.findByBoardIdOrderByPositionAsc(board.getId())).extracting(TaskList::getId)
 			.containsExactly(first.getId(), second.getId());
-		assertThat(cards.findByListIdOrderByPositionAsc(first.getId()))
-			.extracting(Card::getTitle)
+		assertThat(cards.findByListIdOrderByPositionAsc(first.getId())).extracting(Card::getTitle)
 			.containsExactly("上のタスク", "下のタスク");
 	}
 
@@ -102,8 +98,7 @@ class RepositoryTests {
 
 		assertThat(lists.count()).isZero();
 		assertThat(cards.count()).isZero();
-		assertThat(entityManager.createNativeQuery("SELECT count(*) FROM card_labels").getSingleResult())
-			.isEqualTo(0L);
+		assertThat(entityManager.createNativeQuery("SELECT count(*) FROM card_labels").getSingleResult()).isEqualTo(0L);
 		assertThat(labels.count()).isEqualTo(6);
 	}
 

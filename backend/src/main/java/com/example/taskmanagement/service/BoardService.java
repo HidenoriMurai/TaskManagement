@@ -30,14 +30,13 @@ public class BoardService {
 	}
 
 	public List<BoardResponse> findAll() {
-		return boards.findAllByOrderByCreatedAtAscIdAsc().stream()
-			.map(BoardResponse::from)
-			.toList();
+		return boards.findAllByOrderByCreatedAtAscIdAsc().stream().map(BoardResponse::from).toList();
 	}
 
 	public BoardDetailResponse findById(Long boardId) {
 		Board board = getBoard(boardId);
-		List<ListResponse> boardLists = lists.findByBoardIdOrderByPositionAsc(boardId).stream()
+		List<ListResponse> boardLists = lists.findByBoardIdOrderByPositionAsc(boardId)
+			.stream()
 			.map(ListResponse::from)
 			.toList();
 		return new BoardDetailResponse(board.getId(), board.getName(), boardLists);

@@ -39,13 +39,11 @@ class BoardApiTests {
 
 	@Test
 	void boardsAreReturnedInCreatedOrder() throws Exception {
-		mvc.perform(get("/api/boards"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					[{"id": 1, "name": "個人開発"},
-					 {"id": 2, "name": "引っ越し"},
-					 {"id": 3, "name": "資格の勉強"}]
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/boards")).andExpect(status().isOk()).andExpect(content().json("""
+				[{"id": 1, "name": "個人開発"},
+				 {"id": 2, "name": "引っ越し"},
+				 {"id": 3, "name": "資格の勉強"}]
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
@@ -59,14 +57,12 @@ class BoardApiTests {
 
 	@Test
 	void boardIsReturnedWithItsLists() throws Exception {
-		mvc.perform(get("/api/boards/1"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					{"id": 1, "name": "個人開発",
-					 "lists": [{"id": 1, "name": "未着手"},
-					           {"id": 2, "name": "作業中"},
-					           {"id": 3, "name": "完了"}]}
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/boards/1")).andExpect(status().isOk()).andExpect(content().json("""
+				{"id": 1, "name": "個人開発",
+				 "lists": [{"id": 1, "name": "未着手"},
+				           {"id": 2, "name": "作業中"},
+				           {"id": 3, "name": "完了"}]}
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
@@ -80,51 +76,42 @@ class BoardApiTests {
 
 	@Test
 	void boardWithoutListsReturnsEmptyLists() throws Exception {
-		mvc.perform(get("/api/boards/3"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					{"id": 3, "name": "資格の勉強", "lists": []}
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/boards/3")).andExpect(status().isOk()).andExpect(content().json("""
+				{"id": 3, "name": "資格の勉強", "lists": []}
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void unknownBoardReturnsNotFound() throws Exception {
-		mvc.perform(get("/api/boards/999"))
-			.andExpect(status().isNotFound());
+		mvc.perform(get("/api/boards/999")).andExpect(status().isNotFound());
 	}
 
 	@Test
 	void boardIsCreatedAtTheEnd() throws Exception {
-		postName("/api/boards", "  読書  ")
-			.andExpect(status().isCreated())
-			.andExpect(content().json("""
-					{"id": 4, "name": "読書"}
-					""", JsonCompareMode.STRICT));
+		postName("/api/boards", "  読書  ").andExpect(status().isCreated()).andExpect(content().json("""
+				{"id": 4, "name": "読書"}
+				""", JsonCompareMode.STRICT));
 
-		mvc.perform(get("/api/boards"))
-			.andExpect(jsonPath("$[3].name").value("読書"));
+		mvc.perform(get("/api/boards")).andExpect(jsonPath("$[3].name").value("読書"));
 	}
 
 	@Test
 	void nameOfMaxLengthIsAccepted() throws Exception {
-		postName("/api/boards", "あ".repeat(100))
-			.andExpect(status().isCreated());
+		postName("/api/boards", "あ".repeat(100)).andExpect(status().isCreated());
 	}
 
 	/** \u3000 は全角空白。 */
 	@ParameterizedTest
 	@ValueSource(strings = { "", "   ", "\u3000\u3000" })
 	void blankBoardNameIsRejected(String name) throws Exception {
-		postName("/api/boards", name)
-			.andExpect(status().isBadRequest());
+		postName("/api/boards", name).andExpect(status().isBadRequest());
 
 		assertThat(count("boards")).isEqualTo(3);
 	}
 
 	@Test
 	void tooLongBoardNameIsRejected() throws Exception {
-		postName("/api/boards", "あ".repeat(101))
-			.andExpect(status().isBadRequest());
+		postName("/api/boards", "あ".repeat(101)).andExpect(status().isBadRequest());
 
 		assertThat(count("boards")).isEqualTo(3);
 	}
@@ -137,61 +124,49 @@ class BoardApiTests {
 
 	@Test
 	void listIsCreatedAtTheRightEnd() throws Exception {
-		postName("/api/boards/1/lists", "保留")
-			.andExpect(status().isCreated())
-			.andExpect(content().json("""
-					{"id": 6, "name": "保留"}
-					""", JsonCompareMode.STRICT));
+		postName("/api/boards/1/lists", "保留").andExpect(status().isCreated()).andExpect(content().json("""
+				{"id": 6, "name": "保留"}
+				""", JsonCompareMode.STRICT));
 
 		assertThat(positionOfList(6)).isEqualTo(3);
-		mvc.perform(get("/api/boards/1"))
-			.andExpect(jsonPath("$.lists[3].name").value("保留"));
+		mvc.perform(get("/api/boards/1")).andExpect(jsonPath("$.lists[3].name").value("保留"));
 	}
 
 	@Test
 	void firstListOfBoardStartsAtZero() throws Exception {
-		postName("/api/boards/3/lists", "未着手")
-			.andExpect(status().isCreated());
+		postName("/api/boards/3/lists", "未着手").andExpect(status().isCreated());
 
 		assertThat(positionOfList(6)).isZero();
 	}
 
 	@Test
 	void blankListNameIsRejected() throws Exception {
-		postName("/api/boards/1/lists", "\u3000")
-			.andExpect(status().isBadRequest());
+		postName("/api/boards/1/lists", "\u3000").andExpect(status().isBadRequest());
 
 		assertThat(count("lists")).isEqualTo(5);
 	}
 
 	@Test
 	void listForUnknownBoardReturnsNotFound() throws Exception {
-		postName("/api/boards/999/lists", "未着手")
-			.andExpect(status().isNotFound());
+		postName("/api/boards/999/lists", "未着手").andExpect(status().isNotFound());
 	}
 
 	@Test
 	void boardIsRenamed() throws Exception {
-		putName("/api/boards/2", "\u3000新居 ")
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					{"id": 2, "name": "新居"}
-					""", JsonCompareMode.STRICT));
+		putName("/api/boards/2", "\u3000新居 ").andExpect(status().isOk()).andExpect(content().json("""
+				{"id": 2, "name": "新居"}
+				""", JsonCompareMode.STRICT));
 
-		mvc.perform(get("/api/boards/2"))
-			.andExpect(jsonPath("$.name").value("新居"));
+		mvc.perform(get("/api/boards/2")).andExpect(jsonPath("$.name").value("新居"));
 	}
 
 	@Test
 	void listIsRenamed() throws Exception {
-		putName("/api/lists/2", " 進行中 ")
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					{"id": 2, "name": "進行中"}
-					""", JsonCompareMode.STRICT));
+		putName("/api/lists/2", " 進行中 ").andExpect(status().isOk()).andExpect(content().json("""
+				{"id": 2, "name": "進行中"}
+				""", JsonCompareMode.STRICT));
 
-		mvc.perform(get("/api/boards/1"))
-			.andExpect(jsonPath("$.lists[1].name").value("進行中"));
+		mvc.perform(get("/api/boards/1")).andExpect(jsonPath("$.lists[1].name").value("進行中"));
 	}
 
 	@ParameterizedTest
@@ -208,15 +183,13 @@ class BoardApiTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "/api/boards/999", "/api/lists/999" })
 	void renamingUnknownItemReturnsNotFound(String path) throws Exception {
-		putName(path, "新居")
-			.andExpect(status().isNotFound());
+		putName(path, "新居").andExpect(status().isNotFound());
 	}
 
 	@ParameterizedTest
 	@CsvSource({ "3, 0, '3,1,2'", "1, 1, '2,1,3'", "1, 99, '2,3,1'" })
 	void listIsMoved(long listId, int position, String expectedIds) throws Exception {
-		putJson("/api/lists/" + listId + "/position", "{\"position\": " + position + "}")
-			.andExpect(status().isOk())
+		putJson("/api/lists/" + listId + "/position", "{\"position\": " + position + "}").andExpect(status().isOk())
 			.andExpect(jsonPath("$.id").value(listId));
 
 		assertThat(jdbc.queryForObject(
@@ -230,28 +203,24 @@ class BoardApiTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "{}", "{\"position\": -1}" })
 	void invalidListPositionIsRejected(String json) throws Exception {
-		putJson("/api/lists/1/position", json)
-			.andExpect(status().isBadRequest());
+		putJson("/api/lists/1/position", json).andExpect(status().isBadRequest());
 	}
 
 	@Test
 	void movingUnknownListReturnsNotFound() throws Exception {
-		putJson("/api/lists/999/position", "{\"position\": 0}")
-			.andExpect(status().isNotFound());
+		putJson("/api/lists/999/position", "{\"position\": 0}").andExpect(status().isNotFound());
 	}
 
 	@Test
 	void boardIsDeletedWithItsContents() throws Exception {
-		mvc.perform(delete("/api/boards/1"))
-			.andExpect(status().isNoContent());
+		mvc.perform(delete("/api/boards/1")).andExpect(status().isNoContent());
 
 		assertRemaining(2, 2, 2, 1);
 	}
 
 	@Test
 	void listIsDeletedWithItsCards() throws Exception {
-		mvc.perform(delete("/api/lists/1"))
-			.andExpect(status().isNoContent());
+		mvc.perform(delete("/api/lists/1")).andExpect(status().isNoContent());
 
 		assertRemaining(3, 4, 4, 4);
 		mvc.perform(get("/api/boards/1"))
@@ -262,8 +231,7 @@ class BoardApiTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "/api/boards/999", "/api/lists/999" })
 	void deletingUnknownItemReturnsNotFound(String path) throws Exception {
-		mvc.perform(delete(path))
-			.andExpect(status().isNotFound());
+		mvc.perform(delete(path)).andExpect(status().isNotFound());
 
 		assertRemaining(3, 5, 6, 5);
 	}
@@ -283,8 +251,7 @@ class BoardApiTests {
 
 	/** 名前だけの JSON を送る。テストの名前には、引用符などの JSON の記号を含めない。 */
 	private ResultActions postName(String path, String name) throws Exception {
-		return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"name\": \"" + name + "\"}"));
+		return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"" + name + "\"}"));
 	}
 
 	private ResultActions putName(String path, String name) throws Exception {

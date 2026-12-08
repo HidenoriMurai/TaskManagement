@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * タスクの読み取り、登録、変更、移動、削除。ラベルなどは使う時に DB から読むので、
+ * タスクの読み取り、登録、変更、移動、削除。ラベルなどは使う時に DB から読むので、<br>
  * 返す形への変換まで、このクラスのトランザクション (一連の DB 操作) の中で行う。
  */
 @Service
@@ -45,9 +45,7 @@ public class CardService {
 		if (!lists.existsById(listId)) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません");
 		}
-		return cards.findByListIdOrderByPositionAsc(listId).stream()
-			.map(CardResponse::from)
-			.toList();
+		return cards.findByListIdOrderByPositionAsc(listId).stream().map(CardResponse::from).toList();
 	}
 
 	public CardResponse findById(Long cardId) {
@@ -59,9 +57,7 @@ public class CardService {
 	public CardResponse create(Long listId, CardRequest request) {
 		TaskList list = lists.findById(listId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません"));
-		int position = cards.findFirstByListIdOrderByPositionDesc(listId)
-			.map(last -> last.getPosition() + 1)
-			.orElse(0);
+		int position = cards.findFirstByListIdOrderByPositionDesc(listId).map(last -> last.getPosition() + 1).orElse(0);
 		Card card = new Card(list, request.title(), position);
 		apply(card, request);
 		return CardResponse.from(cards.save(card));
@@ -82,7 +78,7 @@ public class CardService {
 	}
 
 	/**
-	 * タスクを、指定したリストの position 番目へ移す。末尾より大きい position は、末尾にする。
+	 * タスクを、指定したリストの position 番目へ移す。末尾より大きい position は、末尾にする。<br>
 	 * 移動先と移動元の番号は、0 から振り直す。
 	 */
 	@Transactional
@@ -118,8 +114,7 @@ public class CardService {
 	}
 
 	private Card getCard(Long cardId) {
-		return cards.findById(cardId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+		return cards.findById(cardId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
 	}
 
 	/** 受け取った内容を、タスクに書き込む。 */

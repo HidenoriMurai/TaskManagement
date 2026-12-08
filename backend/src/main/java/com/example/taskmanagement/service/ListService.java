@@ -42,7 +42,7 @@ public class ListService {
 	}
 
 	/**
-	 * 中のタスクは、データベースの ON DELETE CASCADE で一緒に消える。
+	 * 中のタスクは、データベースの ON DELETE CASCADE で一緒に消える。<br>
 	 * 残るリストの番号は詰めない。順番は変わらず、次の移動で振り直す。
 	 */
 	public void delete(Long listId) {
@@ -50,8 +50,7 @@ public class ListService {
 	}
 
 	private TaskList getList(Long listId) {
-		return lists.findById(listId)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません"));
+		return lists.findById(listId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません"));
 	}
 
 }

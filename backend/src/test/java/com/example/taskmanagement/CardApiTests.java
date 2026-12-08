@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * タスクの API のテスト。各テストの前にテストデータを入れ直す。
+ * タスクの API のテスト。各テストの前にテストデータを入れ直す。<br>
  * 本番と同じ条件で読み込み漏れに気づけるように、テストには @Transactional を付けない。
  */
 @SpringBootTest
@@ -41,17 +41,15 @@ class CardApiTests {
 
 	@Test
 	void listReturnsCardsInTheList() throws Exception {
-		mvc.perform(get("/api/lists/1/cards"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					[
-					  {"id": 1, "listId": 1, "title": "画面設計をする", "description": null,
-					   "dueDate": "2026-12-11", "priority": "medium", "position": 0,
-					   "labels": [{"id": 5, "color": "blue"}]},
-					  {"id": 2, "listId": 1, "title": "技術を選ぶ", "description": null,
-					   "dueDate": null, "priority": "low", "position": 1, "labels": []}
-					]
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/lists/1/cards")).andExpect(status().isOk()).andExpect(content().json("""
+				[
+				  {"id": 1, "listId": 1, "title": "画面設計をする", "description": null,
+				   "dueDate": "2026-12-11", "priority": "medium", "position": 0,
+				   "labels": [{"id": 5, "color": "blue"}]},
+				  {"id": 2, "listId": 1, "title": "技術を選ぶ", "description": null,
+				   "dueDate": null, "priority": "low", "position": 1, "labels": []}
+				]
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
@@ -72,57 +70,46 @@ class CardApiTests {
 
 	@Test
 	void unknownListReturnsNotFound() throws Exception {
-		mvc.perform(get("/api/lists/999/cards"))
-			.andExpect(status().isNotFound());
+		mvc.perform(get("/api/lists/999/cards")).andExpect(status().isNotFound());
 	}
 
 	@Test
 	void cardIsReturnedWithItsLabels() throws Exception {
-		mvc.perform(get("/api/cards/3"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					{"id": 3, "listId": 2, "title": "要件定義書を書く",
-					 "description": "目的、画面、機能、データをまとめる。",
-					 "dueDate": "2026-12-05", "priority": "high", "position": 0,
-					 "labels": [{"id": 1, "color": "red"}, {"id": 4, "color": "green"}]}
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/cards/3")).andExpect(status().isOk()).andExpect(content().json("""
+				{"id": 3, "listId": 2, "title": "要件定義書を書く",
+				 "description": "目的、画面、機能、データをまとめる。",
+				 "dueDate": "2026-12-05", "priority": "high", "position": 0,
+				 "labels": [{"id": 1, "color": "red"}, {"id": 4, "color": "green"}]}
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void emptyValuesAreReturnedAsNull() throws Exception {
-		mvc.perform(get("/api/cards/4"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					{"id": 4, "listId": 3, "title": "リポジトリを作る", "description": null,
-					 "dueDate": null, "priority": null, "position": 0,
-					 "labels": [{"id": 4, "color": "green"}]}
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/cards/4")).andExpect(status().isOk()).andExpect(content().json("""
+				{"id": 4, "listId": 3, "title": "リポジトリを作る", "description": null,
+				 "dueDate": null, "priority": null, "position": 0,
+				 "labels": [{"id": 4, "color": "green"}]}
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void unknownCardReturnsNotFound() throws Exception {
-		mvc.perform(get("/api/cards/999"))
-			.andExpect(status().isNotFound());
+		mvc.perform(get("/api/cards/999")).andExpect(status().isNotFound());
 	}
 
 	@Test
 	void cardIsCreatedAtTheBottom() throws Exception {
-		postTitle(1, "\u3000テストを書く ")
-			.andExpect(status().isCreated())
-			.andExpect(content().json("""
-					{"id": 7, "listId": 1, "title": "テストを書く", "description": null,
-					 "dueDate": null, "priority": null, "position": 2, "labels": []}
-					""", JsonCompareMode.STRICT));
+		postTitle(1, "\u3000テストを書く ").andExpect(status().isCreated()).andExpect(content().json("""
+				{"id": 7, "listId": 1, "title": "テストを書く", "description": null,
+				 "dueDate": null, "priority": null, "position": 2, "labels": []}
+				""", JsonCompareMode.STRICT));
 
-		mvc.perform(get("/api/lists/1/cards"))
-			.andExpect(jsonPath("$[2].title").value("テストを書く"));
+		mvc.perform(get("/api/lists/1/cards")).andExpect(jsonPath("$[2].title").value("テストを書く"));
 	}
 
 	@Test
 	void firstCardOfListStartsAtZero() throws Exception {
-		postTitle(5, "荷造りをする")
-			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.position").value(0));
+		postTitle(5, "荷造りをする").andExpect(status().isCreated()).andExpect(jsonPath("$.position").value(0));
 	}
 
 	@Test
@@ -135,8 +122,7 @@ class CardApiTests {
 
 	@Test
 	void cardForUnknownListReturnsNotFound() throws Exception {
-		postTitle(999, "荷造りをする")
-			.andExpect(status().isNotFound());
+		postTitle(999, "荷造りをする").andExpect(status().isNotFound());
 	}
 
 	@Test
@@ -150,33 +136,24 @@ class CardApiTests {
 		postCard(5, """
 				{"title": "荷造りをする", "description": "本から詰める。\\n箱は 10 個。",
 				 "dueDate": "2026-12-20", "priority": "high", "labelIds": [5, 1, 5]}
-				""")
-			.andExpect(status().isCreated())
-			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+				""").andExpect(status().isCreated()).andExpect(content().json(expected, JsonCompareMode.STRICT));
 
 		// 取り直しても、同じ内容が保存されている
-		mvc.perform(get("/api/cards/7"))
-			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+		mvc.perform(get("/api/cards/7")).andExpect(content().json(expected, JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void blankDescriptionIsSavedAsNull() throws Exception {
 		postCard(5, """
 				{"title": "荷造りをする", "description": " \\n\\u3000", "dueDate": null, "priority": null, "labelIds": []}
-				""")
-			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.description").doesNotExist());
+				""").andExpect(status().isCreated()).andExpect(jsonPath("$.description").doesNotExist());
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {
-			"\"priority\": \"urgent\"",
-			"\"dueDate\": \"2026-02-30\"",
-			"\"labelIds\": [999]",
+	@ValueSource(strings = { "\"priority\": \"urgent\"", "\"dueDate\": \"2026-02-30\"", "\"labelIds\": [999]",
 			"\"labelIds\": [null]" })
 	void invalidItemIsRejected(String item) throws Exception {
-		postCard(1, "{\"title\": \"荷造りをする\", " + item + "}")
-			.andExpect(status().isBadRequest());
+		postCard(1, "{\"title\": \"荷造りをする\", " + item + "}").andExpect(status().isBadRequest());
 
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
 	}
@@ -192,32 +169,25 @@ class CardApiTests {
 		putCard(3, """
 				{"title": " 仕様を直す\\u3000", "description": "更新の分を書き足す。",
 				 "dueDate": "2026-12-20", "priority": "low", "labelIds": [6, 4]}
-				""")
-			.andExpect(status().isOk())
-			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+				""").andExpect(status().isOk()).andExpect(content().json(expected, JsonCompareMode.STRICT));
 
-		mvc.perform(get("/api/cards/3"))
-			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+		mvc.perform(get("/api/cards/3")).andExpect(content().json(expected, JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void omittedItemsAreCleared() throws Exception {
 		putCard(3, """
 				{"title": "要件定義書を書く"}
-				""")
-			.andExpect(status().isOk());
+				""").andExpect(status().isOk());
 
-		mvc.perform(get("/api/cards/3"))
-			.andExpect(content().json("""
-					{"id": 3, "listId": 2, "title": "要件定義書を書く", "description": null,
-					 "dueDate": null, "priority": null, "position": 0, "labels": []}
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/cards/3")).andExpect(content().json("""
+				{"id": 3, "listId": 2, "title": "要件定義書を書く", "description": null,
+				 "dueDate": null, "priority": null, "position": 0, "labels": []}
+				""", JsonCompareMode.STRICT));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {
-			"{\"title\": \"\\u3000\"}",
-			"{\"title\": \"直す\", \"priority\": \"urgent\"}",
+	@ValueSource(strings = { "{\"title\": \"\\u3000\"}", "{\"title\": \"直す\", \"priority\": \"urgent\"}",
 			"{\"title\": \"直す\", \"labelIds\": [999]}" })
 	void invalidUpdateChangesNothing(String json) throws Exception {
 		putCard(3, json).andExpect(status().isBadRequest());
@@ -231,23 +201,19 @@ class CardApiTests {
 	void updatingUnknownCardReturnsNotFound() throws Exception {
 		putCard(999, """
 				{"title": "直す"}
-				""")
-			.andExpect(status().isNotFound());
+				""").andExpect(status().isNotFound());
 	}
 
 	@Test
 	void cardIsMovedWithinTheList() throws Exception {
-		moveCard(2, 1, 0)
-			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.position").value(0));
+		moveCard(2, 1, 0).andExpect(status().isOk()).andExpect(jsonPath("$.position").value(0));
 
 		assertThat(cardsOfList(1)).isEqualTo("2:0,1:1");
 	}
 
 	@Test
 	void cardIsMovedToAnotherList() throws Exception {
-		moveCard(1, 2, 1)
-			.andExpect(status().isOk())
+		moveCard(1, 2, 1).andExpect(status().isOk())
 			.andExpect(jsonPath("$.listId").value(2))
 			.andExpect(jsonPath("$.labels[0].color").value("blue"));
 
@@ -265,11 +231,8 @@ class CardApiTests {
 
 	/** リスト 4 は、別のボードのリスト。 */
 	@ParameterizedTest
-	@ValueSource(strings = {
-			"{\"listId\": 4, \"position\": 0}",
-			"{\"listId\": 999, \"position\": 0}",
-			"{\"listId\": 2, \"position\": -1}",
-			"{\"position\": 0}" })
+	@ValueSource(strings = { "{\"listId\": 4, \"position\": 0}", "{\"listId\": 999, \"position\": 0}",
+			"{\"listId\": 2, \"position\": -1}", "{\"position\": 0}" })
 	void invalidMoveChangesNothing(String json) throws Exception {
 		mvc.perform(put("/api/cards/1/position").contentType(MediaType.APPLICATION_JSON).content(json))
 			.andExpect(status().isBadRequest());
@@ -284,21 +247,17 @@ class CardApiTests {
 
 	@Test
 	void labelsAreReturnedInIdOrder() throws Exception {
-		mvc.perform(get("/api/labels"))
-			.andExpect(status().isOk())
-			.andExpect(content().json("""
-					[{"id": 1, "color": "red"}, {"id": 2, "color": "orange"}, {"id": 3, "color": "yellow"},
-					 {"id": 4, "color": "green"}, {"id": 5, "color": "blue"}, {"id": 6, "color": "purple"}]
-					""", JsonCompareMode.STRICT));
+		mvc.perform(get("/api/labels")).andExpect(status().isOk()).andExpect(content().json("""
+				[{"id": 1, "color": "red"}, {"id": 2, "color": "orange"}, {"id": 3, "color": "yellow"},
+				 {"id": 4, "color": "green"}, {"id": 5, "color": "blue"}, {"id": 6, "color": "purple"}]
+				""", JsonCompareMode.STRICT));
 	}
 
 	@Test
 	void cardIsDeletedWithItsLabelAssignments() throws Exception {
-		mvc.perform(delete("/api/cards/3"))
-			.andExpect(status().isNoContent());
+		mvc.perform(delete("/api/cards/3")).andExpect(status().isNoContent());
 
-		mvc.perform(get("/api/cards/3"))
-			.andExpect(status().isNotFound());
+		mvc.perform(get("/api/cards/3")).andExpect(status().isNotFound());
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(5);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM card_labels", Integer.class)).isEqualTo(3);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM labels", Integer.class)).isEqualTo(6);
@@ -306,15 +265,13 @@ class CardApiTests {
 
 	@Test
 	void deletingUnknownCardReturnsNotFound() throws Exception {
-		mvc.perform(delete("/api/cards/999"))
-			.andExpect(status().isNotFound());
+		mvc.perform(delete("/api/cards/999")).andExpect(status().isNotFound());
 
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
 	}
 
 	private ResultActions putCard(long cardId, String json) throws Exception {
-		return mvc.perform(put("/api/cards/" + cardId).contentType(MediaType.APPLICATION_JSON)
-			.content(json));
+		return mvc.perform(put("/api/cards/" + cardId).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 	private ResultActions moveCard(long cardId, long listId, int position) throws Exception {
@@ -334,8 +291,8 @@ class CardApiTests {
 	}
 
 	private ResultActions postCard(long listId, String json) throws Exception {
-		return mvc.perform(post("/api/lists/" + listId + "/cards").contentType(MediaType.APPLICATION_JSON)
-			.content(json));
+		return mvc
+			.perform(post("/api/lists/" + listId + "/cards").contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 }
