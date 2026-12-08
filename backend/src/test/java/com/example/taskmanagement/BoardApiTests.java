@@ -1,21 +1,27 @@
 package com.example.taskmanagement;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
-/** ボードの読み取り API のテスト。各テストの前にテストデータを入れ直す。 */
+/** ボードの API のテスト。各テストの前にテストデータを入れ直す。 */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -82,6 +88,58 @@ class BoardApiTests {
 	void unknownBoardReturnsNotFound() throws Exception {
 		mvc.perform(get("/api/boards/999"))
 			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void boardIsCreatedAtTheEnd() throws Exception {
+		postName("/api/boards", "  読書  ")
+			.andExpect(status().isCreated())
+			.andExpect(content().json("""
+					{"id": 4, "name": "読書"}
+					""", JsonCompareMode.STRICT));
+
+		mvc.perform(get("/api/boards"))
+			.andExpect(jsonPath("$[3].name").value("読書"));
+	}
+
+	@Test
+	void nameOfMaxLengthIsAccepted() throws Exception {
+		postName("/api/boards", "あ".repeat(100))
+			.andExpect(status().isCreated());
+	}
+
+	/** \u3000 は全角空白。 */
+	@ParameterizedTest
+	@ValueSource(strings = { "", "   ", "\u3000\u3000" })
+	void blankBoardNameIsRejected(String name) throws Exception {
+		postName("/api/boards", name)
+			.andExpect(status().isBadRequest());
+
+		assertThat(count("boards")).isEqualTo(3);
+	}
+
+	@Test
+	void tooLongBoardNameIsRejected() throws Exception {
+		postName("/api/boards", "あ".repeat(101))
+			.andExpect(status().isBadRequest());
+
+		assertThat(count("boards")).isEqualTo(3);
+	}
+
+	@Test
+	void missingBoardNameIsRejected() throws Exception {
+		mvc.perform(post("/api/boards").contentType(MediaType.APPLICATION_JSON).content("{}"))
+			.andExpect(status().isBadRequest());
+	}
+
+	/** 名前だけの JSON を送る。テストの名前には、引用符などの JSON の記号を含めない。 */
+	private ResultActions postName(String path, String name) throws Exception {
+		return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\": \"" + name + "\"}"));
+	}
+
+	private int count(String table) {
+		return jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class);
 	}
 
 }

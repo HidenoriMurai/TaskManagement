@@ -1,0 +1,23 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* エラーの文章は、入力欄の下の行に出す */
+.form p {
+  flex-basis: 100%;
+  margin: 0;
+}

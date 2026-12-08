@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { getBoards } from '../api/client';
+import { createBoard, getBoards } from '../api/client';
 import Header from '../components/Header';
 import Message from '../components/Message';
+import NameForm from '../components/NameForm';
 import styles from './BoardListPage.module.css';
 
 /** S-1 ボード一覧。 */
@@ -16,6 +17,15 @@ export default function BoardListPage() {
       </Header>
       <main className={styles.page}>
         <h1 className={styles.heading}>ボード一覧</h1>
+        <div className={styles.create}>
+          <NameForm
+            label="ボード名"
+            placeholder="新しいボード名を入力"
+            submitLabel="作成"
+            save={createBoard}
+            queryKey={['boards']}
+          />
+        </div>
         {!boards ? (
           <Message error={isError}>
             {isError ? 'ボードを取得できませんでした。' : '読み込み中…'}

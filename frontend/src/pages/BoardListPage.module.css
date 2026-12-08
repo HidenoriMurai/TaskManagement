@@ -13,6 +13,11 @@
   font-size: 20px;
 }
 
+.create {
+  max-width: 480px;
+  margin-bottom: 20px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, 280px);

@@ -4,11 +4,18 @@ import java.util.List;
 
 import com.example.taskmanagement.dto.BoardDetailResponse;
 import com.example.taskmanagement.dto.BoardResponse;
+import com.example.taskmanagement.dto.NameRequest;
 import com.example.taskmanagement.service.BoardService;
 
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** ボードの API。仕様は docs/api.md にある。 */
@@ -30,6 +37,13 @@ public class BoardController {
 	@GetMapping("/{boardId}")
 	public BoardDetailResponse findById(@PathVariable Long boardId) {
 		return boardService.findById(boardId);
+	}
+
+	/** @Valid で入力を検査し、不正なら 400 を返す。 */
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	public BoardResponse create(@Valid @RequestBody NameRequest request) {
+		return boardService.create(request.name());
 	}
 
 }

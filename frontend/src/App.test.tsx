@@ -33,11 +33,42 @@ const responses: Record<string, unknown> = {
   '/api/lists/2/cards': [],
 };
 
-/** API を偽の応答に置き換えて、指定した URL の画面を表示する。 */
+/** API を偽の応答に置き換えて、指定した URL の画面を表示する。登録 (POST) は失敗する。 */
 function renderAt(url: string, bodies: Record<string, unknown> = responses) {
-  vi.stubGlobal('fetch', async (path: string) =>
-    path in bodies ? Response.json(bodies[path]) : new Response(null, { status: 404 }),
-  );
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      return new Response(null, { status: 500 });
+    }
+    return path in bodies ? Response.json(bodies[path]) : new Response(null, { status: 404 });
+  });
+  renderApp(url);
+}
+
+/** 登録 (POST) も受け付ける偽の API で画面を表示し、送られた内容の一覧を返す。 */
+function renderWithServer(
+  url: string,
+  bodies: Record<string, unknown>,
+  save: (body: Record<string, unknown>) => void,
+) {
+  const sent: { path: string; body: Record<string, unknown> }[] = [];
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      sent.push({ path, body });
+      save(body);
+      return Response.json({}, { status: 201 });
+    }
+    return Response.json(bodies[path]);
+  });
+  renderApp(url);
+  return sent;
+}
+
+function type(label: string, value: string) {
+  fireEvent.change(screen.getByRole('textbox', { name: label }), { target: { value } });
+}
+
+function renderApp(url: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -75,6 +106,45 @@ describe('ボード一覧', () => {
     );
 
     expect((await screen.findByRole('alert')).textContent).toContain('取得できませんでした');
+  });
+});
+
+describe('ボードの登録', () => {
+  it('入力した名前を送り、一覧に表示する', async () => {
+    const boards = [{ id: 1, name: '個人開発' }];
+    const sent = renderWithServer('/', { '/api/boards': boards }, (body) => {
+      boards.push({ id: 2, name: String(body.name) });
+    });
+
+    type('ボード名', '  読書  ');
+    fireEvent.click(screen.getByRole('button', { name: '作成' }));
+
+    expect(await screen.findByRole('link', { name: '読書' })).toBeDefined();
+    expect(sent).toEqual([{ path: '/api/boards', body: { name: '読書' } }]);
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'ボード名' }).value).toBe('');
+  });
+
+  it.each([
+    ['　 ', 'ボード名を入力してください。'],
+    ['あ'.repeat(101), 'ボード名は 100 文字以内で入力してください。'],
+  ])('不正な名前は送らない (%#)', async (name, message) => {
+    const sent = renderWithServer('/', { '/api/boards': [] }, () => {});
+
+    type('ボード名', name);
+    fireEvent.click(screen.getByRole('button', { name: '作成' }));
+
+    expect(screen.getByRole('alert').textContent).toBe(message);
+    expect(sent).toEqual([]);
+  });
+
+  it('保存に失敗したことを表示し、入力は残す (N-06)', async () => {
+    renderAt('/', { '/api/boards': [] });
+
+    type('ボード名', '読書');
+    fireEvent.click(screen.getByRole('button', { name: '作成' }));
+
+    expect(await screen.findByText('保存できませんでした。')).toBeDefined();
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'ボード名' }).value).toBe('読書');
   });
 });
 

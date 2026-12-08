@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** ボードの読み取り。 */
+/** ボードの読み取りと登録。 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -41,6 +41,12 @@ public class BoardService {
 			.map(ListResponse::from)
 			.toList();
 		return new BoardDetailResponse(board.getId(), board.getName(), boardLists);
+	}
+
+	/** クラス全体は読み取り専用なので、書き込むメソッドには @Transactional を付け直す。 */
+	@Transactional
+	public BoardResponse create(String name) {
+		return BoardResponse.from(boards.save(new Board(name)));
 	}
 
 }
