@@ -84,9 +84,11 @@ def main():
     except ValueError:  # 引用符の対応が取れず、解析できない
         return
 
+    merges_pr = False
+
     for words in commands:
         if words[:3] == ["gh", "pr", "merge"]:
-            decide("ask", "PR のマージは、利用者がはっきり指示したときだけ行います。")
+            merges_pr = True  # 後ろのコマンドに違反があれば禁止を優先する
         if "git" not in words:
             continue
         args = words[words.index("git") + 1:]
@@ -115,6 +117,9 @@ def main():
             decide("deny", "main への直接コミットは禁止です。先に Issue とブランチを作ってください。")
         elif sub == "push":
             check_push(args, branch)
+
+    if merges_pr:
+        decide("ask", "PR のマージは、利用者がはっきり指示したときだけ行います。")
 
 
 if __name__ == "__main__":
