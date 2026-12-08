@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * タスクの読み取り、登録、変更、移動。ラベルなどは使う時に DB から読むので、
+ * タスクの読み取り、登録、変更、移動、削除。ラベルなどは使う時に DB から読むので、
  * 返す形への変換まで、このクラスのトランザクション (一連の DB 操作) の中で行う。
  */
 @Service
@@ -73,6 +73,12 @@ public class CardService {
 		Card card = getCard(cardId);
 		apply(card, request);
 		return CardResponse.from(card);
+	}
+
+	/** ラベルの割り当ても消える。残るタスクの番号は詰めない (次の移動で振り直す)。 */
+	@Transactional
+	public void delete(Long cardId) {
+		cards.delete(getCard(cardId));
 	}
 
 	/**

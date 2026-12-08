@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** ボードの読み取り、登録、変更。 */
+/** ボードの読み取り、登録、変更、削除。 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -55,6 +55,12 @@ public class BoardService {
 		Board board = getBoard(boardId);
 		board.setName(name);
 		return BoardResponse.from(board);
+	}
+
+	/** 中のリストとタスクは、データベースの ON DELETE CASCADE で一緒に消える。 */
+	@Transactional
+	public void delete(Long boardId) {
+		boards.delete(getBoard(boardId));
 	}
 
 	/** ボードの右端にリストを追加する。 */

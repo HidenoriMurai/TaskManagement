@@ -1,6 +1,7 @@
 package com.example.taskmanagement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -289,6 +290,26 @@ class CardApiTests {
 					[{"id": 1, "color": "red"}, {"id": 2, "color": "orange"}, {"id": 3, "color": "yellow"},
 					 {"id": 4, "color": "green"}, {"id": 5, "color": "blue"}, {"id": 6, "color": "purple"}]
 					""", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void cardIsDeletedWithItsLabelAssignments() throws Exception {
+		mvc.perform(delete("/api/cards/3"))
+			.andExpect(status().isNoContent());
+
+		mvc.perform(get("/api/cards/3"))
+			.andExpect(status().isNotFound());
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(5);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM card_labels", Integer.class)).isEqualTo(3);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM labels", Integer.class)).isEqualTo(6);
+	}
+
+	@Test
+	void deletingUnknownCardReturnsNotFound() throws Exception {
+		mvc.perform(delete("/api/cards/999"))
+			.andExpect(status().isNotFound());
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
 	}
 
 	private ResultActions putCard(long cardId, String json) throws Exception {

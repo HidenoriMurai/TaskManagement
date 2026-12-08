@@ -10,6 +10,7 @@ import com.example.taskmanagement.service.CardService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,6 +51,12 @@ public class CardController {
 	@PutMapping("/cards/{cardId}")
 	public CardResponse update(@PathVariable Long cardId, @Valid @RequestBody CardRequest request) {
 		return cardService.update(cardId, request);
+	}
+
+	@DeleteMapping("/cards/{cardId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void delete(@PathVariable Long cardId) {
+		cardService.delete(cardId);
 	}
 
 	/** リスト内の順番を変える。別のリストへの移動もできる。 */
