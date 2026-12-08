@@ -516,3 +516,97 @@ describe('ボード画面', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('ボードが見つかりません。');
   });
 });
+
+describe('削除', () => {
+  /** 削除を受け付ける偽の API で画面を表示し、削除を頼まれた URL の一覧を返す。 */
+  function renderForDelete(url: string, remove: (path: string) => void = () => {}) {
+    const bodies = structuredClone(responses);
+    const deleted: string[] = [];
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') {
+        deleted.push(path);
+        remove(path);
+        for (const [key, value] of Object.entries(bodies)) {
+          if (path === '/api/boards/2' && key === '/api/boards') {
+            bodies[key] = (value as { id: number }[]).filter((board) => board.id !== 2);
+          }
+          if (path === '/api/lists/1' && key === '/api/boards/1') {
+            bodies[key] = { id: 1, name: '個人開発', lists: [{ id: 2, name: '完了' }] };
+          }
+          if (path === '/api/cards/1' && key === '/api/lists/1/cards') {
+            bodies[key] = [];
+          }
+        }
+        return new Response(null, { status: 204 });
+      }
+      return Response.json(bodies[path]);
+    });
+    renderApp(url);
+    return deleted;
+  }
+
+  const confirmation = () => within(screen.getByRole('dialog', { name: '削除の確認' }));
+
+  it('ボードは、確認してから削除する (F-04、N-03)', async () => {
+    const deleted = renderForDelete('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: '「引っ越し」ボードを削除' }));
+    expect(confirmation().getByText('「引っ越し」ボードを削除しますか？')).toBeDefined();
+    expect(confirmation().getByText('中のリストとタスクも、すべて削除されます。')).toBeDefined();
+    expect(deleted).toEqual([]);
+    fireEvent.click(confirmation().getByRole('button', { name: '削除する' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: '引っ越し' })).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('link', { name: '個人開発' })).toBeDefined();
+    expect(deleted).toEqual(['/api/boards/2']);
+  });
+
+  it('キャンセルすると、何も削除しない (N-03)', async () => {
+    const deleted = renderForDelete('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: '「引っ越し」ボードを削除' }));
+    fireEvent.click(confirmation().getByRole('button', { name: 'キャンセル' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('link', { name: '引っ越し' })).toBeDefined();
+    expect(deleted).toEqual([]);
+  });
+
+  it('リストは、中のタスクの件数を伝えてから削除する (F-13)', async () => {
+    const deleted = renderForDelete('/boards/1');
+
+    const todo = within(await screen.findByRole('region', { name: '未着手' }));
+    await todo.findByText('画面設計をする');
+    fireEvent.click(todo.getByRole('button', { name: '「未着手」リストを削除' }));
+    expect(confirmation().getByText('中のタスク 1 件も削除されます。')).toBeDefined();
+    fireEvent.click(confirmation().getByRole('button', { name: '削除する' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: '未着手' })).toBeNull());
+    expect(screen.getByRole('region', { name: '完了' })).toBeDefined();
+    expect(deleted).toEqual(['/api/lists/1']);
+  });
+
+  it('タスクは、詳細から削除する。詳細の小窓も閉じる (F-23)', async () => {
+    const deleted = renderForDelete('/boards/1');
+
+    fireEvent.click(await screen.findByText('画面設計をする'));
+    fireEvent.click(screen.getByRole('button', { name: 'タスクを削除' }));
+    expect(confirmation().getByText('「画面設計をする」を削除しますか？')).toBeDefined();
+    fireEvent.click(confirmation().getByRole('button', { name: '削除する' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByText('画面設計をする')).toBeNull();
+    expect(deleted).toEqual(['/api/cards/1']);
+  });
+
+  it('削除に失敗したことを表示し、何も消さない (N-06)', async () => {
+    renderAt('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: '「引っ越し」ボードを削除' }));
+    fireEvent.click(confirmation().getByRole('button', { name: '削除する' }));
+
+    expect((await confirmation().findByRole('alert')).textContent).toBe('削除できませんでした。');
+    expect(screen.getByRole('link', { name: '引っ越し' })).toBeDefined();
+  });
+});

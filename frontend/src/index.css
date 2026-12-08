@@ -56,6 +56,12 @@ button.primary {
   border-color: var(--primary);
 }
 
+button.danger {
+  color: #ffffff;
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: default;

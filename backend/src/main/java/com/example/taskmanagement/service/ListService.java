@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** リストの名前の変更と移動。 */
+/** リストの名前の変更、移動、削除。 */
 @Service
 @Transactional
 public class ListService {
@@ -39,6 +39,14 @@ public class ListService {
 			ordered.get(i).setPosition(i);
 		}
 		return ListResponse.from(list);
+	}
+
+	/**
+	 * 中のタスクは、データベースの ON DELETE CASCADE で一緒に消える。
+	 * 残るリストの番号は詰めない。順番は変わらず、次の移動で振り直す。
+	 */
+	public void delete(Long listId) {
+		lists.delete(getList(listId));
 	}
 
 	private TaskList getList(Long listId) {

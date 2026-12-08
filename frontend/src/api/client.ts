@@ -20,6 +20,17 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 const getJson = <T>(path: string) => requestJson<T>(path);
 
+/**
+ * 削除する。成功の応答 (204) は中身がないので、JSON として読まない。
+ * 404 は、すでに消えているということなので、成功とみなす。
+ */
+async function deleteResource(path: string): Promise<void> {
+  const response = await fetch(path, { method: 'DELETE' });
+  if (!response.ok && response.status !== 404) {
+    throw new ApiError(response.status);
+  }
+}
+
 const sendJson = <T>(method: 'POST' | 'PUT', path: string, body: unknown) =>
   requestJson<T>(path, {
     method,
@@ -42,6 +53,12 @@ export const updateBoard = (boardId: number, name: string) =>
 
 export const updateList = (listId: number, name: string) =>
   putJson<TaskList>(`/api/lists/${listId}`, { name });
+
+export const deleteBoard = (boardId: number) => deleteResource(`/api/boards/${boardId}`);
+
+export const deleteList = (listId: number) => deleteResource(`/api/lists/${listId}`);
+
+export const deleteCard = (cardId: number) => deleteResource(`/api/cards/${cardId}`);
 
 export const createList = (boardId: number, name: string) =>
   postJson<TaskList>(`/api/boards/${boardId}/lists`, { name });

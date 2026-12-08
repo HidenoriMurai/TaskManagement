@@ -1,6 +1,7 @@
 package com.example.taskmanagement;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -237,6 +238,43 @@ class BoardApiTests {
 	void movingUnknownListReturnsNotFound() throws Exception {
 		putJson("/api/lists/999/position", "{\"position\": 0}")
 			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void boardIsDeletedWithItsContents() throws Exception {
+		mvc.perform(delete("/api/boards/1"))
+			.andExpect(status().isNoContent());
+
+		assertRemaining(2, 2, 2, 1);
+	}
+
+	@Test
+	void listIsDeletedWithItsCards() throws Exception {
+		mvc.perform(delete("/api/lists/1"))
+			.andExpect(status().isNoContent());
+
+		assertRemaining(3, 4, 4, 4);
+		mvc.perform(get("/api/boards/1"))
+			.andExpect(jsonPath("$.lists[0].id").value(2))
+			.andExpect(jsonPath("$.lists[1].id").value(3));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/api/boards/999", "/api/lists/999" })
+	void deletingUnknownItemReturnsNotFound(String path) throws Exception {
+		mvc.perform(delete(path))
+			.andExpect(status().isNotFound());
+
+		assertRemaining(3, 5, 6, 5);
+	}
+
+	/** 残っている件数を確かめる。ラベル 6 色は、何を削除しても残る。 */
+	private void assertRemaining(int boards, int lists, int cards, int assignedLabels) {
+		assertThat(count("boards")).isEqualTo(boards);
+		assertThat(count("lists")).isEqualTo(lists);
+		assertThat(count("cards")).isEqualTo(cards);
+		assertThat(count("card_labels")).isEqualTo(assignedLabels);
+		assertThat(count("labels")).isEqualTo(6);
 	}
 
 	private int positionOfList(long listId) {
