@@ -1,0 +1,19 @@
+.list {
+  flex: 0 0 272px;
+  padding: 10px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+
+.name {
+  margin: 0 0 8px;
+  padding: 3px 6px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -1,0 +1,31 @@
+/* 全体の色と基本の見た目。部品ごとの見た目は、各 .module.css にある */
+
+:root {
+  --text: #222831;
+  --text-sub: #6b7078;
+  --line: #d5d8de;
+  --surface: #ffffff;
+  --panel: #ebedf0;
+  --background: #f7f8fa;
+  --primary: #2f6fd0;
+  --danger: #c62f2f;
+  --shadow: 0 1px 3px rgba(20, 30, 50, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--background);
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}

@@ -1,0 +1,7 @@
+.message {
+  color: var(--text-sub);
+}
+
+.error {
+  color: var(--danger);
+}

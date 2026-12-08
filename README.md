@@ -8,7 +8,7 @@ Trello 風のタスク管理アプリです。内容は[要件定義書](docs/re
 
 ## 開発環境の動かし方
 
-Docker Desktop と Java 25 が必要です。コマンドは、このフォルダ (リポジトリの一番上) で実行します。
+Docker Desktop と Java 25、Node.js 24 が必要です。コマンドは、このフォルダ (リポジトリの一番上) で実行します。
 
 ### 1. データベースを起動する
 
@@ -54,6 +54,20 @@ curl http://127.0.0.1:8080/api/cards/3
 
 API の仕様は [docs/api.md](docs/api.md) にあります。
 
+### 5. 画面を表示する
+
+バックエンドを起動したまま、別のターミナルで実行します。最初の 1 回は、先に部品をインストールします。
+
+```bash
+npm --prefix frontend install
+```
+
+```bash
+npm --prefix frontend run dev
+```
+
+ブラウザで http://127.0.0.1:5173 を開くと、ボード一覧が表示されます。今は表示だけで、追加や編集はできません。
+
 ### データベースの中を見る
 
 ```bash
@@ -78,4 +92,22 @@ docker compose stop
 
 ```bash
 cd backend && ./gradlew test
+```
+
+フロントエンドは、テストのほかに、コードチェック、整形の確認、ビルドができます。
+
+```bash
+npm --prefix frontend test
+```
+
+```bash
+npm --prefix frontend run lint
+```
+
+```bash
+npm --prefix frontend run format:check
+```
+
+```bash
+npm --prefix frontend run build
 ```
