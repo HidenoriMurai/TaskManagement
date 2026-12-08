@@ -3,6 +3,7 @@ package com.example.taskmanagement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -180,6 +181,60 @@ class CardApiTests {
 	}
 
 	@Test
+	void cardIsUpdated() throws Exception {
+		String expected = """
+				{"id": 3, "listId": 2, "title": "仕様を直す", "description": "更新の分を書き足す。",
+				 "dueDate": "2026-12-20", "priority": "low", "position": 0,
+				 "labels": [{"id": 4, "color": "green"}, {"id": 6, "color": "purple"}]}
+				""";
+
+		putCard(3, """
+				{"title": " 仕様を直す\\u3000", "description": "更新の分を書き足す。",
+				 "dueDate": "2026-12-20", "priority": "low", "labelIds": [6, 4]}
+				""")
+			.andExpect(status().isOk())
+			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+
+		mvc.perform(get("/api/cards/3"))
+			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void omittedItemsAreCleared() throws Exception {
+		putCard(3, """
+				{"title": "要件定義書を書く"}
+				""")
+			.andExpect(status().isOk());
+
+		mvc.perform(get("/api/cards/3"))
+			.andExpect(content().json("""
+					{"id": 3, "listId": 2, "title": "要件定義書を書く", "description": null,
+					 "dueDate": null, "priority": null, "position": 0, "labels": []}
+					""", JsonCompareMode.STRICT));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{\"title\": \"\\u3000\"}",
+			"{\"title\": \"直す\", \"priority\": \"urgent\"}",
+			"{\"title\": \"直す\", \"labelIds\": [999]}" })
+	void invalidUpdateChangesNothing(String json) throws Exception {
+		putCard(3, json).andExpect(status().isBadRequest());
+
+		mvc.perform(get("/api/cards/3"))
+			.andExpect(jsonPath("$.title").value("要件定義書を書く"))
+			.andExpect(jsonPath("$.labels.length()").value(2));
+	}
+
+	@Test
+	void updatingUnknownCardReturnsNotFound() throws Exception {
+		putCard(999, """
+				{"title": "直す"}
+				""")
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
 	void labelsAreReturnedInIdOrder() throws Exception {
 		mvc.perform(get("/api/labels"))
 			.andExpect(status().isOk())
@@ -187,6 +242,11 @@ class CardApiTests {
 					[{"id": 1, "color": "red"}, {"id": 2, "color": "orange"}, {"id": 3, "color": "yellow"},
 					 {"id": 4, "color": "green"}, {"id": 5, "color": "blue"}, {"id": 6, "color": "purple"}]
 					""", JsonCompareMode.STRICT));
+	}
+
+	private ResultActions putCard(long cardId, String json) throws Exception {
+		return mvc.perform(put("/api/cards/" + cardId).contentType(MediaType.APPLICATION_JSON)
+			.content(json));
 	}
 
 	private ResultActions postTitle(long listId, String title) throws Exception {

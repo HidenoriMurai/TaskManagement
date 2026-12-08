@@ -3,6 +3,7 @@ package com.example.taskmanagement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -167,6 +168,48 @@ class BoardApiTests {
 			.andExpect(status().isNotFound());
 	}
 
+	@Test
+	void boardIsRenamed() throws Exception {
+		putName("/api/boards/2", "\u3000新居 ")
+			.andExpect(status().isOk())
+			.andExpect(content().json("""
+					{"id": 2, "name": "新居"}
+					""", JsonCompareMode.STRICT));
+
+		mvc.perform(get("/api/boards/2"))
+			.andExpect(jsonPath("$.name").value("新居"));
+	}
+
+	@Test
+	void listIsRenamed() throws Exception {
+		putName("/api/lists/2", " 進行中 ")
+			.andExpect(status().isOk())
+			.andExpect(content().json("""
+					{"id": 2, "name": "進行中"}
+					""", JsonCompareMode.STRICT));
+
+		mvc.perform(get("/api/boards/1"))
+			.andExpect(jsonPath("$.lists[1].name").value("進行中"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/api/boards/1", "/api/lists/1" })
+	void invalidNewNameIsRejected(String path) throws Exception {
+		putName(path, "\u3000").andExpect(status().isBadRequest());
+		putName(path, "あ".repeat(101)).andExpect(status().isBadRequest());
+
+		mvc.perform(get("/api/boards/1"))
+			.andExpect(jsonPath("$.name").value("個人開発"))
+			.andExpect(jsonPath("$.lists[0].name").value("未着手"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/api/boards/999", "/api/lists/999" })
+	void renamingUnknownItemReturnsNotFound(String path) throws Exception {
+		putName(path, "新居")
+			.andExpect(status().isNotFound());
+	}
+
 	private int positionOfList(long listId) {
 		return jdbc.queryForObject("SELECT position FROM lists WHERE id = ?", Integer.class, listId);
 	}
@@ -174,6 +217,11 @@ class BoardApiTests {
 	/** 名前だけの JSON を送る。テストの名前には、引用符などの JSON の記号を含めない。 */
 	private ResultActions postName(String path, String name) throws Exception {
 		return mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\": \"" + name + "\"}"));
+	}
+
+	private ResultActions putName(String path, String name) throws Exception {
+		return mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"name\": \"" + name + "\"}"));
 	}
 

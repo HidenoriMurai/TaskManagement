@@ -1,0 +1,32 @@
+package com.example.taskmanagement.controller;
+
+import com.example.taskmanagement.dto.ListResponse;
+import com.example.taskmanagement.dto.NameRequest;
+import com.example.taskmanagement.service.ListService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** リストの API。追加は、ボードの API にある。仕様は docs/api.md にある。 */
+@RestController
+@RequestMapping("/api/lists")
+public class ListController {
+
+	private final ListService listService;
+
+	public ListController(ListService listService) {
+		this.listService = listService;
+	}
+
+	/** 名前を変更する。 */
+	@PutMapping("/{listId}")
+	public ListResponse rename(@PathVariable Long listId, @Valid @RequestBody NameRequest request) {
+		return listService.rename(listId, request.name());
+	}
+
+}

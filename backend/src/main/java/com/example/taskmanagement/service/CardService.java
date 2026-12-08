@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * タスクの読み取りと登録。ラベルなどは使う時に DB から読むので、
+ * タスクの読み取り、登録、変更。ラベルなどは使う時に DB から読むので、
  * 返す形への変換まで、このクラスのトランザクション (一連の DB 操作) の中で行う。
  */
 @Service
@@ -50,9 +50,7 @@ public class CardService {
 	}
 
 	public CardResponse findById(Long cardId) {
-		return cards.findById(cardId)
-			.map(CardResponse::from)
-			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+		return CardResponse.from(getCard(cardId));
 	}
 
 	/** リストの一番下にタスクを追加する。 */
@@ -64,11 +62,32 @@ public class CardService {
 			.map(last -> last.getPosition() + 1)
 			.orElse(0);
 		Card card = new Card(list, request.title(), position);
+		apply(card, request);
+		return CardResponse.from(cards.save(card));
+	}
+
+	/** タスクの内容を置き換える。所属リストと並び順は変えない。 */
+	@Transactional
+	public CardResponse update(Long cardId, CardRequest request) {
+		Card card = getCard(cardId);
+		apply(card, request);
+		return CardResponse.from(card);
+	}
+
+	private Card getCard(Long cardId) {
+		return cards.findById(cardId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+	}
+
+	/** 受け取った内容を、タスクに書き込む。 */
+	private void apply(Card card, CardRequest request) {
+		card.setTitle(request.title());
 		card.setDescription(request.description());
 		card.setDueDate(request.dueDate());
 		card.setPriority(toPriority(request.priority()));
-		card.getLabels().addAll(findLabels(request.labelIds()));
-		return CardResponse.from(cards.save(card));
+		List<Label> selected = findLabels(request.labelIds());
+		card.getLabels().clear();
+		card.getLabels().addAll(selected);
 	}
 
 	/** 受け取るのは小文字 (high など)。値の範囲は、CardRequest で検査済み。 */
