@@ -58,7 +58,7 @@ function renderWithServer(
   const sent: { path: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     if (init?.method) {
-      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      const body = JSON.parse(init.body as string) as Record<string, unknown>;
       sent.push({ path, body });
       save(body);
       return Response.json({}, { status: init.method === 'POST' ? 201 : 200 });

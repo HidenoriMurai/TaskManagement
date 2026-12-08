@@ -122,7 +122,11 @@ export default function CardDetailDialog({ card, list, onClose }: Props) {
 
   return (
     <>
-      <Modal heading={`「${list.name}」のタスク`} onRequestClose={close} onClose={onClose}>
+      <Modal
+        heading={`「${list.name}」のタスク`}
+        onRequestClose={() => void close()}
+        onClose={onClose}
+      >
         <div className={styles.form}>
           <input
             className={fields.title}
