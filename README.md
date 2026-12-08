@@ -34,6 +34,26 @@ cd backend && ./gradlew bootRun
 curl http://127.0.0.1:8080/actuator/health
 ```
 
+### 4. テストデータを入れて API を呼ぶ
+
+**ボード、リスト、タスクをすべて削除してから**、テストデータを入れます。残したいデータがある場合は実行しないでください。バックエンドを一度起動して、テーブルを作った後に実行します。
+
+```bash
+docker compose exec -T db psql -U taskmanagement -v ON_ERROR_STOP=1 -1 < backend/src/test/resources/sample-data.sql
+```
+
+バックエンドを起動したまま、タスクを取得します。
+
+```bash
+curl http://127.0.0.1:8080/api/lists/1/cards
+```
+
+```bash
+curl http://127.0.0.1:8080/api/cards/3
+```
+
+API の仕様は [docs/api.md](docs/api.md) にあります。
+
 ### データベースの中を見る
 
 ```bash

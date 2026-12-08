@@ -1,0 +1,34 @@
+package com.example.taskmanagement.controller;
+
+import java.util.List;
+
+import com.example.taskmanagement.dto.CardResponse;
+import com.example.taskmanagement.service.CardService;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** タスクの API。仕様は docs/api.md にある。 */
+@RestController
+@RequestMapping("/api")
+public class CardController {
+
+	private final CardService cardService;
+
+	public CardController(CardService cardService) {
+		this.cardService = cardService;
+	}
+
+	@GetMapping("/lists/{listId}/cards")
+	public List<CardResponse> findByList(@PathVariable Long listId) {
+		return cardService.findByList(listId);
+	}
+
+	@GetMapping("/cards/{cardId}")
+	public CardResponse findById(@PathVariable Long cardId) {
+		return cardService.findById(cardId);
+	}
+
+}
