@@ -1,10 +1,11 @@
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useId, useState } from 'react';
-import { updateList } from '../api/client';
+import { deleteList, updateList } from '../api/client';
 import type { Card, TaskList } from '../api/types';
 import AddTaskDialog from './AddTaskDialog';
 import CardDetailDialog from './CardDetailDialog';
+import ConfirmDeleteDialog from './ConfirmDeleteDialog';
 import EditableName from './EditableName';
 import styles from './ListColumn.module.css';
 import Message from './Message';
@@ -19,11 +20,20 @@ type Props = {
   failed: boolean;
 };
 
+/** リストの削除で、一緒に消えるタスクの注意。件数が分からない場合も、消えることは伝える。 */
+function deleteWarning(cards: Card[] | undefined): string | undefined {
+  if (cards === undefined) {
+    return '中のタスクも削除されます。';
+  }
+  return cards.length === 0 ? undefined : `中のタスク ${cards.length} 件も削除されます。`;
+}
+
 /** ボード画面の 1 つの列。見出しをつかむと、左右に動かせる (F-14)。 */
 export default function ListColumn({ boardId, list, cards, failed }: Props) {
   const headingId = useId();
   const [adding, setAdding] = useState(false);
   const [openCardId, setOpenCardId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const openCard = cards?.find((card) => card.id === openCardId);
   const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: `list-${list.id}`,
@@ -47,6 +57,17 @@ export default function ListColumn({ boardId, list, cards, failed }: Props) {
           save={(name) => updateList(list.id, name)}
           queryKey={['boards', boardId]}
         />
+        <button
+          type="button"
+          className={styles.delete}
+          aria-label={`「${list.name}」リストを削除`}
+          title="リストを削除"
+          onClick={() => setDeleting(true)}
+          // 押す操作が、リストのドラッグにならないようにする
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          ×
+        </button>
       </div>
       {!cards ? (
         <Message error={failed}>
@@ -73,6 +94,16 @@ export default function ListColumn({ boardId, list, cards, failed }: Props) {
       </button>
       {/* 小窓は、つかんで動かす部分の外に置く。中の操作がドラッグにならないようにする */}
       {adding && <AddTaskDialog list={list} onClose={() => setAdding(false)} />}
+      {deleting && (
+        <ConfirmDeleteDialog
+          question={`「${list.name}」リストを削除しますか？`}
+          warning={deleteWarning(cards)}
+          remove={() => deleteList(list.id)}
+          queryKey={['boards', boardId]}
+          onCancel={() => setDeleting(false)}
+          onDeleted={() => setDeleting(false)}
+        />
+      )}
       {openCard && (
         <CardDetailDialog
           key={openCard.id}

@@ -9,8 +9,22 @@
   margin: 0;
 }
 
+/* 削除の確認の文章 */
+.question {
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
 .buttons {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* タスク詳細の「タスクを削除」。ほかのボタンと離して、左に置く */
+.delete {
+  align-self: flex-start;
+  color: var(--danger);
+  border-color: var(--danger);
 }

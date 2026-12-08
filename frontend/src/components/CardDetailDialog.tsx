@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { updateCard } from '../api/client';
+import { deleteCard, updateCard } from '../api/client';
 import type { Card, CardContent, TaskList } from '../api/types';
 import { isComposing } from '../utils/keyboard';
 import { checkName } from '../utils/validate';
 import { DescriptionField, DueDateField, LabelField, PriorityField } from './CardFields';
 import fields from './CardFields.module.css';
 import styles from './CardForm.module.css';
+import ConfirmDeleteDialog from './ConfirmDeleteDialog';
 import Message from './Message';
 import Modal from './Modal';
 
@@ -40,6 +41,7 @@ export default function CardDetailDialog({ card, list, onClose }: Props) {
   const [description, setDescription] = useState(card.description ?? '');
   const [dueDate, setDueDate] = useState(card.dueDate ?? '');
   const [problem, setProblem] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   /** 最後の保存が成功したか */
   const lastSave = useRef(Promise.resolve(true));
 
@@ -119,45 +121,62 @@ export default function CardDetailDialog({ card, list, onClose }: Props) {
   }
 
   return (
-    <Modal heading={`「${list.name}」のタスク`} onRequestClose={close} onClose={onClose}>
-      <div className={styles.form}>
-        <input
-          className={fields.title}
-          aria-label="タイトル"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          onBlur={commitTitle}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !isComposing(event)) {
-              commitTitle();
-            }
-          }}
-        />
-        {problem && <Message error>{problem}</Message>}
+    <>
+      <Modal heading={`「${list.name}」のタスク`} onRequestClose={close} onClose={onClose}>
+        <div className={styles.form}>
+          <input
+            className={fields.title}
+            aria-label="タイトル"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onBlur={commitTitle}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !isComposing(event)) {
+                commitTitle();
+              }
+            }}
+          />
+          {problem && <Message error>{problem}</Message>}
 
-        <LabelField labelIds={content.labelIds} onChange={(labelIds) => save({ labelIds })} />
-        <DueDateField value={dueDate} onChange={changeDueDate} />
-        <PriorityField value={content.priority} onChange={(priority) => save({ priority })} />
-        <DescriptionField
-          value={description}
-          onChange={setDescription}
-          onBlur={commitDescription}
-        />
+          <LabelField labelIds={content.labelIds} onChange={(labelIds) => save({ labelIds })} />
+          <DueDateField value={dueDate} onChange={changeDueDate} />
+          <PriorityField value={content.priority} onChange={(priority) => save({ priority })} />
+          <DescriptionField
+            value={description}
+            onChange={setDescription}
+            onBlur={commitDescription}
+          />
 
-        {mutation.isError && (
-          <>
-            <Message error>保存できませんでした。</Message>
-            <div className={styles.buttons}>
-              <button type="button" onClick={onClose}>
-                保存せずに閉じる
-              </button>
-              <button type="button" className="primary" onClick={() => send(latest.current)}>
-                もう一度保存
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </Modal>
+          {mutation.isError && (
+            <>
+              <Message error>保存できませんでした。</Message>
+              <div className={styles.buttons}>
+                <button type="button" onClick={onClose}>
+                  保存せずに閉じる
+                </button>
+                <button type="button" className="primary" onClick={() => send(latest.current)}>
+                  もう一度保存
+                </button>
+              </div>
+            </>
+          )}
+
+          <button type="button" className={styles.delete} onClick={() => setDeleting(true)}>
+            タスクを削除
+          </button>
+        </div>
+      </Modal>
+      {/* 中に入れると、確認を閉じる操作が詳細の小窓にも伝わるので、外に置く */}
+      {deleting && (
+        <ConfirmDeleteDialog
+          question={`「${content.title}」を削除しますか？`}
+          remove={() => deleteCard(card.id)}
+          queryKey={['cards', list.id]}
+          scope={`card-${card.id}`}
+          onCancel={() => setDeleting(false)}
+          onDeleted={onClose}
+        />
+      )}
+    </>
   );
 }

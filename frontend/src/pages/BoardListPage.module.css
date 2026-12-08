@@ -28,6 +28,11 @@
 
 .tile {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   min-height: 120px;
   padding: 16px;
   background: var(--surface);
@@ -53,4 +58,17 @@
   content: '';
   position: absolute;
   inset: 0;
+}
+
+/* 枠全体を覆うリンクより手前に置いて、押せるようにする */
+.delete {
+  position: relative;
+  align-self: flex-end;
+  padding: 4px 12px;
+  color: var(--text-sub);
+}
+
+.delete:hover {
+  color: var(--danger);
+  border-color: var(--danger);
 }

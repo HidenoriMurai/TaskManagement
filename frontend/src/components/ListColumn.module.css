@@ -7,9 +7,26 @@
 
 /* 見出しをつかむと、リストを動かせる */
 .header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
   cursor: grab;
   user-select: none;
+}
+
+.delete {
+  padding: 0 6px;
+  font-size: 18px;
+  color: var(--text-sub);
+  background: transparent;
+  border: none;
+}
+
+.delete:hover {
+  color: var(--danger);
+  background: var(--line);
 }
 
 .dragging {
