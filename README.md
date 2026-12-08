@@ -21,7 +21,7 @@
 | ボード一覧の表示 | ✅ できる |
 | ボード画面の表示 (リストとタスク) | ✅ できる |
 | タスクのラベル、優先度、期限の表示 | ✅ できる |
-| ボード、リスト、タスクの追加 (タスクはタイトルだけ) | ✅ できる |
+| ボード、リスト、タスクの追加 | ✅ できる |
 | 読み取りと登録の API | ✅ できる |
 | 名前の変更、削除 (段階 1) | ⬜ これから |
 | ドラッグ＆ドロップでの並べ替えと移動 (段階 2) | ⬜ これから |
@@ -97,6 +97,7 @@ flowchart LR
 | `GET /api/boards/{boardId}` | ボードと、その中のリスト |
 | `GET /api/lists/{listId}/cards` | リスト内のタスク |
 | `GET /api/cards/{cardId}` | タスク 1 件 |
+| `GET /api/labels` | ラベルの一覧 |
 | `POST /api/boards` | ボードの作成 |
 | `POST /api/boards/{boardId}/lists` | リストの追加 |
 | `POST /api/lists/{listId}/cards` | タスクの追加 |
