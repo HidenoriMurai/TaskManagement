@@ -235,6 +235,53 @@ class CardApiTests {
 	}
 
 	@Test
+	void cardIsMovedWithinTheList() throws Exception {
+		moveCard(2, 1, 0)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.position").value(0));
+
+		assertThat(cardsOfList(1)).isEqualTo("2:0,1:1");
+	}
+
+	@Test
+	void cardIsMovedToAnotherList() throws Exception {
+		moveCard(1, 2, 1)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.listId").value(2))
+			.andExpect(jsonPath("$.labels[0].color").value("blue"));
+
+		assertThat(cardsOfList(1)).isEqualTo("2:0");
+		assertThat(cardsOfList(2)).isEqualTo("3:0,1:1");
+	}
+
+	@Test
+	void positionBeyondTheEndMeansTheBottom() throws Exception {
+		moveCard(3, 1, 99).andExpect(status().isOk());
+
+		assertThat(cardsOfList(1)).isEqualTo("1:0,2:1,3:2");
+		assertThat(cardsOfList(2)).isNull();
+	}
+
+	/** リスト 4 は、別のボードのリスト。 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{\"listId\": 4, \"position\": 0}",
+			"{\"listId\": 999, \"position\": 0}",
+			"{\"listId\": 2, \"position\": -1}",
+			"{\"position\": 0}" })
+	void invalidMoveChangesNothing(String json) throws Exception {
+		mvc.perform(put("/api/cards/1/position").contentType(MediaType.APPLICATION_JSON).content(json))
+			.andExpect(status().isBadRequest());
+
+		assertThat(cardsOfList(1)).isEqualTo("1:0,2:1");
+	}
+
+	@Test
+	void movingUnknownCardReturnsNotFound() throws Exception {
+		moveCard(999, 1, 0).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void labelsAreReturnedInIdOrder() throws Exception {
 		mvc.perform(get("/api/labels"))
 			.andExpect(status().isOk())
@@ -247,6 +294,18 @@ class CardApiTests {
 	private ResultActions putCard(long cardId, String json) throws Exception {
 		return mvc.perform(put("/api/cards/" + cardId).contentType(MediaType.APPLICATION_JSON)
 			.content(json));
+	}
+
+	private ResultActions moveCard(long cardId, long listId, int position) throws Exception {
+		return mvc.perform(put("/api/cards/" + cardId + "/position").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"listId\": " + listId + ", \"position\": " + position + "}"));
+	}
+
+	/** リスト内のタスクを「id:position」の並びで返す。タスクがなければ null。 */
+	private String cardsOfList(long listId) {
+		return jdbc.queryForObject(
+				"SELECT string_agg(id || ':' || position, ',' ORDER BY position) FROM cards WHERE list_id = ?",
+				String.class, listId);
 	}
 
 	private ResultActions postTitle(long listId, String title) throws Exception {

@@ -1,5 +1,6 @@
 package com.example.taskmanagement.controller;
 
+import com.example.taskmanagement.dto.ListPositionRequest;
 import com.example.taskmanagement.dto.ListResponse;
 import com.example.taskmanagement.dto.NameRequest;
 import com.example.taskmanagement.service.ListService;
@@ -27,6 +28,12 @@ public class ListController {
 	@PutMapping("/{listId}")
 	public ListResponse rename(@PathVariable Long listId, @Valid @RequestBody NameRequest request) {
 		return listService.rename(listId, request.name());
+	}
+
+	/** ボード内で左右の順番を変える。 */
+	@PutMapping("/{listId}/position")
+	public ListResponse move(@PathVariable Long listId, @Valid @RequestBody ListPositionRequest request) {
+		return listService.move(listId, request.position());
 	}
 
 }

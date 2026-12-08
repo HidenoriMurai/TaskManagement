@@ -2,6 +2,7 @@ package com.example.taskmanagement.controller;
 
 import java.util.List;
 
+import com.example.taskmanagement.dto.CardPositionRequest;
 import com.example.taskmanagement.dto.CardRequest;
 import com.example.taskmanagement.dto.CardResponse;
 import com.example.taskmanagement.service.CardService;
@@ -49,6 +50,12 @@ public class CardController {
 	@PutMapping("/cards/{cardId}")
 	public CardResponse update(@PathVariable Long cardId, @Valid @RequestBody CardRequest request) {
 		return cardService.update(cardId, request);
+	}
+
+	/** リスト内の順番を変える。別のリストへの移動もできる。 */
+	@PutMapping("/cards/{cardId}/position")
+	public CardResponse move(@PathVariable Long cardId, @Valid @RequestBody CardPositionRequest request) {
+		return cardService.move(cardId, request.listId(), request.position());
 	}
 
 }

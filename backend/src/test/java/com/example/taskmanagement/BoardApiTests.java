@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -210,6 +211,34 @@ class BoardApiTests {
 			.andExpect(status().isNotFound());
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "3, 0, '3,1,2'", "1, 1, '2,1,3'", "1, 99, '2,3,1'" })
+	void listIsMoved(long listId, int position, String expectedIds) throws Exception {
+		putJson("/api/lists/" + listId + "/position", "{\"position\": " + position + "}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value(listId));
+
+		assertThat(jdbc.queryForObject(
+				"SELECT string_agg(id::text, ',' ORDER BY position) FROM lists WHERE board_id = 1", String.class))
+			.isEqualTo(expectedIds);
+		assertThat(jdbc.queryForObject(
+				"SELECT string_agg(position::text, ',' ORDER BY position) FROM lists WHERE board_id = 1", String.class))
+			.isEqualTo("0,1,2");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "{}", "{\"position\": -1}" })
+	void invalidListPositionIsRejected(String json) throws Exception {
+		putJson("/api/lists/1/position", json)
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void movingUnknownListReturnsNotFound() throws Exception {
+		putJson("/api/lists/999/position", "{\"position\": 0}")
+			.andExpect(status().isNotFound());
+	}
+
 	private int positionOfList(long listId) {
 		return jdbc.queryForObject("SELECT position FROM lists WHERE id = ?", Integer.class, listId);
 	}
@@ -221,8 +250,11 @@ class BoardApiTests {
 	}
 
 	private ResultActions putName(String path, String name) throws Exception {
-		return mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"name\": \"" + name + "\"}"));
+		return putJson(path, "{\"name\": \"" + name + "\"}");
+	}
+
+	private ResultActions putJson(String path, String json) throws Exception {
+		return mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(json));
 	}
 
 	private int count(String table) {
