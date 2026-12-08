@@ -1,1 +1,57 @@
 # TaskManagement
+
+Trello 風のタスク管理アプリです。内容は[要件定義書](docs/requirements.md)にまとめています。
+
+## 開発環境の動かし方
+
+Docker Desktop と Java 25 が必要です。コマンドは、このフォルダ (リポジトリの一番上) で実行します。
+
+### 1. データベースを起動する
+
+先に Docker Desktop を起動しておきます。
+
+```bash
+docker compose up -d --wait
+```
+
+### 2. バックエンドを起動する
+
+```bash
+cd backend && ./gradlew bootRun
+```
+
+初回の起動で、テーブルの作成とラベル 6 色の登録が自動で行われます。止める時は `Ctrl + C` を押します。
+
+### 3. 接続を確認する
+
+バックエンドを起動したまま、別のターミナルで実行します。`db` の `status` が `UP` なら接続できています。
+
+```bash
+curl http://127.0.0.1:8080/actuator/health
+```
+
+### データベースの中を見る
+
+```bash
+docker compose exec db psql -U taskmanagement
+```
+
+`\dt` でテーブルの一覧を表示し、`\q` で終了します。
+
+### データベースを止める
+
+データは残ります。
+
+```bash
+docker compose stop
+```
+
+`docker compose down -v` は、データもすべて削除します。
+
+## テスト
+
+テスト用の PostgreSQL が自動で起動するので、Docker Desktop の起動が必要です。開発用のデータは変わりません。
+
+```bash
+cd backend && ./gradlew test
+```

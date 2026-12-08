@@ -1,0 +1,25 @@
+name: taskmanagement
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: taskmanagement
+      POSTGRES_USER: taskmanagement
+      # 自分の PC の中だけで使う開発用のパスワードです
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-taskmanagement}
+    ports:
+      # 自分の PC からの接続だけを受け付けます
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18 からは /var/lib/postgresql を指定します
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # -h を付けて、初期化中の仮のサーバーを「正常」と判定しないようにします
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskmanagement", "-d", "taskmanagement"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
