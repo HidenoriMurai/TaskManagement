@@ -1,0 +1,43 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import { ApiError, getBoard } from '../api/client';
+import Header from '../components/Header';
+import ListColumn from '../components/ListColumn';
+import Message from '../components/Message';
+import styles from './BoardPage.module.css';
+
+/** S-2 ボード画面。 */
+export default function BoardPage() {
+  const boardId = Number(useParams().boardId);
+  const validId = Number.isInteger(boardId) && boardId > 0;
+  const { data: board, error } = useQuery({
+    queryKey: ['boards', boardId],
+    queryFn: () => getBoard(boardId),
+    enabled: validId,
+  });
+  const notFound = !validId || (error instanceof ApiError && error.status === 404);
+
+  return (
+    <>
+      <Header>
+        <Link to="/" className={styles.back}>
+          ← 一覧へ戻る
+        </Link>
+        {board && <h1 className={styles.boardName}>{board.name}</h1>}
+      </Header>
+      <main className={styles.page}>
+        {notFound ? (
+          <Message error>ボードが見つかりません。</Message>
+        ) : !board ? (
+          <Message error={error !== null}>
+            {error ? 'ボードを取得できませんでした。' : '読み込み中…'}
+          </Message>
+        ) : board.lists.length === 0 ? (
+          <Message>リストがありません。</Message>
+        ) : (
+          board.lists.map((list) => <ListColumn key={list.id} list={list} />)
+        )}
+      </main>
+    </>
+  );
+}
