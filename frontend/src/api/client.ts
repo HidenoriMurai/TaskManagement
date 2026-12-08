@@ -1,4 +1,4 @@
-import type { Board, BoardDetail, Card, TaskList } from './types';
+import type { Board, BoardDetail, Card, Label, NewCard, TaskList } from './types';
 
 /** API がエラーを返したときの例外。status で、見つからない (404) などを区別する。 */
 export class ApiError extends Error {
@@ -38,5 +38,7 @@ export const createList = (boardId: number, name: string) =>
 
 export const getCards = (listId: number) => getJson<Card[]>(`/api/lists/${listId}/cards`);
 
-export const createCard = (listId: number, title: string) =>
-  postJson<Card>(`/api/lists/${listId}/cards`, { title });
+export const createCard = (listId: number, card: NewCard) =>
+  postJson<Card>(`/api/lists/${listId}/cards`, card);
+
+export const getLabels = () => getJson<Label[]>('/api/labels');

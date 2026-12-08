@@ -18,6 +18,20 @@ export type LabelColor = 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purpl
 
 export type Priority = 'high' | 'medium' | 'low';
 
+export type Label = {
+  id: number;
+  color: LabelColor;
+};
+
+/** タスクを登録するときに送る形。 */
+export type NewCard = {
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+  priority: Priority | null;
+  labelIds: number[];
+};
+
 export type Card = {
   id: number;
   listId: number;
@@ -26,5 +40,5 @@ export type Card = {
   dueDate: string | null;
   priority: Priority | null;
   position: number;
-  labels: { id: number; color: LabelColor }[];
+  labels: Label[];
 };

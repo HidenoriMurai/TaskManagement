@@ -1,10 +1,8 @@
 import { type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
+import { checkName } from '../utils/validate';
 import Message from './Message';
 import styles from './NameForm.module.css';
-
-/** 名前やタイトルの長さの上限 (N-04)。サーバー側でも同じ検査をする。 */
-const MAX_LENGTH = 100;
 
 type Props = {
   /** 入力する項目の名前。エラーの文章にも使う */
@@ -21,7 +19,7 @@ type Props = {
   children?: ReactNode;
 };
 
-/** 1 行の入力欄と保存ボタン。ボード、リスト、タスクの登録で使う。 */
+/** 1 行の入力欄と保存ボタン。ボードとリストの登録で使う。 */
 export default function NameForm({
   label,
   placeholder,
@@ -50,12 +48,7 @@ export default function NameForm({
       return;
     }
     const name = value.trim();
-    const found =
-      name === ''
-        ? `${label}を入力してください。`
-        : name.length > MAX_LENGTH
-          ? `${label}は ${MAX_LENGTH} 文字以内で入力してください。`
-          : null;
+    const found = checkName(label, name);
     setProblem(found);
     mutation.reset();
     if (found === null) {

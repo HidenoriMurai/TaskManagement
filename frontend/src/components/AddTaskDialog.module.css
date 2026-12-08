@@ -33,3 +33,140 @@
   color: var(--text-sub);
   border: none;
 }
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form p {
+  margin: 0;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.field legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.field legend,
+.caption,
+.description {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+.caption,
+.description {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* ラベルと優先度の選択肢。選んでいるものは、太い枠と ✓ で示す */
+.choice {
+  min-width: 56px;
+  padding: 4px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #111111;
+  background: var(--surface);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+/* チェックボックス自体は隠す。キーボードでは、引き続き操作できる */
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice:has(input:checked) {
+  border-color: var(--text);
+}
+
+.choice:has(input:checked)::before {
+  content: '✓ ';
+}
+
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.red {
+  background: #e5534b;
+}
+
+.orange {
+  background: #f0883e;
+}
+
+.yellow {
+  background: #e3c341;
+}
+
+.green {
+  background: #4cae6a;
+}
+
+.blue {
+  background: #4a8fe7;
+}
+
+.purple {
+  background: #9a6dd7;
+}
+
+.none {
+  color: var(--text);
+}
+
+.high {
+  color: #b42323;
+  background: #fde4e4;
+}
+
+.medium {
+  color: #8a5a00;
+  background: #fdf0d5;
+}
+
+.low {
+  color: #1f5aa6;
+  background: #e3eefb;
+}
+
+.description textarea {
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

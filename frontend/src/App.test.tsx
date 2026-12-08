@@ -32,6 +32,10 @@ const responses: Record<string, unknown> = {
     },
   ],
   '/api/lists/2/cards': [],
+  '/api/labels': [
+    { id: 1, color: 'red' },
+    { id: 5, color: 'blue' },
+  ],
 };
 
 /** API を偽の応答に置き換えて、指定した URL の画面を表示する。登録 (POST) は失敗する。 */
@@ -211,7 +215,58 @@ describe('タスクの登録', () => {
 
     expect(await screen.findByText('荷造りをする')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(sent).toEqual([{ path: '/api/lists/2/cards', body: { title: '荷造りをする' } }]);
+    expect(sent).toEqual([
+      {
+        path: '/api/lists/2/cards',
+        body: {
+          title: '荷造りをする',
+          description: null,
+          dueDate: null,
+          priority: null,
+          labelIds: [],
+        },
+      },
+    ]);
+  });
+
+  it('ラベル、期限、優先度、説明文もまとめて送る', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDialog();
+    type('タイトル', '荷造りをする');
+    fireEvent.click(await dialog.findByRole('checkbox', { name: '青' }));
+    fireEvent.click(dialog.getByRole('checkbox', { name: '赤' }));
+    fireEvent.change(dialog.getByLabelText('期限'), { target: { value: '2026-12-20' } });
+    fireEvent.click(dialog.getByRole('radio', { name: '高' }));
+    type('説明', '本から詰める。\n箱は 10 個。');
+    fireEvent.click(dialog.getByRole('button', { name: '追加' }));
+
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toEqual({
+      title: '荷造りをする',
+      description: '本から詰める。\n箱は 10 個。',
+      dueDate: '2026-12-20',
+      priority: 'high',
+      labelIds: [5, 1],
+    });
+  });
+
+  it('外したラベルと、解除した期限は送らない', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDialog();
+    type('タイトル', '荷造りをする');
+    const red = await dialog.findByRole('checkbox', { name: '赤' });
+    fireEvent.click(red);
+    fireEvent.click(red);
+    fireEvent.change(dialog.getByLabelText('期限'), { target: { value: '2026-12-20' } });
+    fireEvent.click(dialog.getByRole('button', { name: '解除' }));
+    fireEvent.click(dialog.getByRole('radio', { name: '低' }));
+    fireEvent.click(dialog.getByRole('radio', { name: 'なし' }));
+    fireEvent.click(dialog.getByRole('button', { name: '追加' }));
+
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toMatchObject({ dueDate: null, priority: null, labelIds: [] });
   });
 
   it.each(['キャンセル', '閉じる'])('「%s」を押すと、何も追加しない', async (button) => {
