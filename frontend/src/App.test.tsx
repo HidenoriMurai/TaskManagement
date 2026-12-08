@@ -1,9 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Card } from './api/types';
 import App from './App';
+import { createQueryClient } from './queryClient';
 
 const responses: Record<string, unknown> = {
   '/api/boards': [
@@ -74,7 +75,7 @@ function type(label: string, value: string) {
 }
 
 function renderApp(url: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = createQueryClient();
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[url]}>
@@ -101,7 +102,7 @@ describe('ボード一覧', () => {
 
   it('取得に失敗したことを表示する', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 500 }));
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const queryClient = createQueryClient();
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
@@ -111,6 +112,21 @@ describe('ボード一覧', () => {
     );
 
     expect((await screen.findByRole('alert')).textContent).toContain('取得できませんでした');
+  });
+});
+
+describe('PC がオフラインと判定されているとき', () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('通信を保留せず、保存に失敗したことを表示する (N-06)', async () => {
+    onlineManager.setOnline(false);
+    renderAt('/');
+
+    expect(await screen.findByRole('link', { name: '個人開発' })).toBeDefined();
+    type('ボード名', '読書');
+    fireEvent.click(screen.getByRole('button', { name: '作成' }));
+
+    expect(await screen.findByText('保存できませんでした。')).toBeDefined();
   });
 });
 
@@ -481,6 +497,37 @@ describe('タスク詳細', () => {
 
     fireEvent.click(dialog.getByRole('button', { name: '保存せずに閉じる' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Esc は、ブラウザに任せずに受け取って閉じる', async () => {
+    renderWithServer('/boards/1', responses, () => {});
+    await openDetail();
+
+    // 小窓の中の何も選ばれていない状態でも、受け取る。false は、ブラウザの動きを止めた印
+    expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(false);
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('日本語の変換を取り消す Esc では、閉じない', async () => {
+    renderWithServer('/boards/1', responses, () => {});
+    await openDetail();
+
+    fireEvent.keyDown(document.body, { key: 'Escape', isComposing: true });
+    await Promise.resolve();
+
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
+  it('削除確認が重なっているときの Esc は、削除確認だけを閉じる', async () => {
+    renderWithServer('/boards/1', responses, () => {});
+    const dialog = await openDetail();
+    fireEvent.click(dialog.getByRole('button', { name: 'タスクを削除' }));
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: '削除の確認' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: '「未着手」のタスク' })).toBeDefined();
   });
 });
 
