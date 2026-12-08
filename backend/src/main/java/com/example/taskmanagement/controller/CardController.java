@@ -41,7 +41,7 @@ public class CardController {
 	@PostMapping("/lists/{listId}/cards")
 	@ResponseStatus(HttpStatus.CREATED)
 	public CardResponse create(@PathVariable Long listId, @Valid @RequestBody CardRequest request) {
-		return cardService.create(listId, request.title());
+		return cardService.create(listId, request);
 	}
 
 }

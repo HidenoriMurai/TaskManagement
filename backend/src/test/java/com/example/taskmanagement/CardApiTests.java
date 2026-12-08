@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -135,9 +137,65 @@ class CardApiTests {
 			.andExpect(status().isNotFound());
 	}
 
+	@Test
+	void cardIsCreatedWithAllItems() throws Exception {
+		String expected = """
+				{"id": 7, "listId": 5, "title": "荷造りをする", "description": "本から詰める。\\n箱は 10 個。",
+				 "dueDate": "2026-12-20", "priority": "high", "position": 0,
+				 "labels": [{"id": 1, "color": "red"}, {"id": 5, "color": "blue"}]}
+				""";
+
+		postCard(5, """
+				{"title": "荷造りをする", "description": "本から詰める。\\n箱は 10 個。",
+				 "dueDate": "2026-12-20", "priority": "high", "labelIds": [5, 1, 5]}
+				""")
+			.andExpect(status().isCreated())
+			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+
+		// 取り直しても、同じ内容が保存されている
+		mvc.perform(get("/api/cards/7"))
+			.andExpect(content().json(expected, JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void blankDescriptionIsSavedAsNull() throws Exception {
+		postCard(5, """
+				{"title": "荷造りをする", "description": " \\n\\u3000", "dueDate": null, "priority": null, "labelIds": []}
+				""")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.description").doesNotExist());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"\"priority\": \"urgent\"",
+			"\"dueDate\": \"2026-02-30\"",
+			"\"labelIds\": [999]",
+			"\"labelIds\": [null]" })
+	void invalidItemIsRejected(String item) throws Exception {
+		postCard(1, "{\"title\": \"荷造りをする\", " + item + "}")
+			.andExpect(status().isBadRequest());
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
+	}
+
+	@Test
+	void labelsAreReturnedInIdOrder() throws Exception {
+		mvc.perform(get("/api/labels"))
+			.andExpect(status().isOk())
+			.andExpect(content().json("""
+					[{"id": 1, "color": "red"}, {"id": 2, "color": "orange"}, {"id": 3, "color": "yellow"},
+					 {"id": 4, "color": "green"}, {"id": 5, "color": "blue"}, {"id": 6, "color": "purple"}]
+					""", JsonCompareMode.STRICT));
+	}
+
 	private ResultActions postTitle(long listId, String title) throws Exception {
+		return postCard(listId, "{\"title\": \"" + title + "\"}");
+	}
+
+	private ResultActions postCard(long listId, String json) throws Exception {
 		return mvc.perform(post("/api/lists/" + listId + "/cards").contentType(MediaType.APPLICATION_JSON)
-			.content("{\"title\": \"" + title + "\"}"));
+			.content(json));
 	}
 
 }
