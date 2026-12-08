@@ -46,6 +46,12 @@ export const updateList = (listId: number, name: string) =>
 export const createList = (boardId: number, name: string) =>
   postJson<TaskList>(`/api/boards/${boardId}/lists`, { name });
 
+export const moveList = (listId: number, position: number) =>
+  putJson<TaskList>(`/api/lists/${listId}/position`, { position });
+
+export const moveCard = (cardId: number, listId: number, position: number) =>
+  putJson<Card>(`/api/cards/${cardId}/position`, { listId, position });
+
 export const getCards = (listId: number) => getJson<Card[]>(`/api/lists/${listId}/cards`);
 
 export const createCard = (listId: number, card: CardContent) =>

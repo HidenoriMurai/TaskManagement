@@ -1,0 +1,22 @@
+.draggedList {
+  padding: 16px;
+  font-weight: bold;
+  background: var(--panel);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(20, 30, 50, 0.3);
+  overflow-wrap: anywhere;
+}
+
+/* 横にスクロールしていても見えるように、画面の下に固定する */
+.error {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--danger);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+}

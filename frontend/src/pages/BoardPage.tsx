@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 import { ApiError, getBoard, updateBoard } from '../api/client';
 import AddList from '../components/AddList';
+import BoardLists from '../components/BoardLists';
 import EditableName from '../components/EditableName';
 import Header from '../components/Header';
-import ListColumn from '../components/ListColumn';
 import Message from '../components/Message';
 import styles from './BoardPage.module.css';
 
@@ -47,9 +47,7 @@ export default function BoardPage() {
         ) : (
           <>
             {board.lists.length === 0 && <Message>リストがありません。</Message>}
-            {board.lists.map((list) => (
-              <ListColumn key={list.id} boardId={board.id} list={list} />
-            ))}
+            <BoardLists key={`lists-${board.id}`} board={board} />
             {/* key を付けて、別のボードへ移ったら入力中の内容を捨てる */}
             <AddList key={board.id} boardId={board.id} />
           </>

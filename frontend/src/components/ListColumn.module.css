@@ -5,8 +5,15 @@
   border-radius: 10px;
 }
 
+/* 見出しをつかむと、リストを動かせる */
 .header {
   margin-bottom: 8px;
+  cursor: grab;
+  user-select: none;
+}
+
+.dragging {
+  opacity: 0.4;
 }
 
 .name {
