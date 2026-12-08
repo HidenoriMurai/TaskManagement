@@ -3,6 +3,8 @@ package com.example.taskmanagement.service;
 import java.util.List;
 
 import com.example.taskmanagement.dto.CardResponse;
+import com.example.taskmanagement.entity.Card;
+import com.example.taskmanagement.entity.TaskList;
 import com.example.taskmanagement.repository.CardRepository;
 import com.example.taskmanagement.repository.TaskListRepository;
 
@@ -12,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * タスクの読み取り。ラベルなどは使う時に DB から読むので、
+ * タスクの読み取りと登録。ラベルなどは使う時に DB から読むので、
  * 返す形への変換まで、このクラスのトランザクション (一連の DB 操作) の中で行う。
  */
 @Service
@@ -42,6 +44,17 @@ public class CardService {
 		return cards.findById(cardId)
 			.map(CardResponse::from)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "タスクがありません"));
+	}
+
+	/** リストの一番下にタスクを追加する。 */
+	@Transactional
+	public CardResponse create(Long listId, String title) {
+		TaskList list = lists.findById(listId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "リストがありません"));
+		int position = cards.findFirstByListIdOrderByPositionDesc(listId)
+			.map(last -> last.getPosition() + 1)
+			.orElse(0);
+		return CardResponse.from(cards.save(new Card(list, title, position)));
 	}
 
 }

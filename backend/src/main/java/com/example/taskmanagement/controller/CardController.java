@@ -2,12 +2,19 @@ package com.example.taskmanagement.controller;
 
 import java.util.List;
 
+import com.example.taskmanagement.dto.CardRequest;
 import com.example.taskmanagement.dto.CardResponse;
 import com.example.taskmanagement.service.CardService;
 
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** タスクの API。仕様は docs/api.md にある。 */
@@ -29,6 +36,12 @@ public class CardController {
 	@GetMapping("/cards/{cardId}")
 	public CardResponse findById(@PathVariable Long cardId) {
 		return cardService.findById(cardId);
+	}
+
+	@PostMapping("/lists/{listId}/cards")
+	@ResponseStatus(HttpStatus.CREATED)
+	public CardResponse create(@PathVariable Long listId, @Valid @RequestBody CardRequest request) {
+		return cardService.create(listId, request.title());
 	}
 
 }

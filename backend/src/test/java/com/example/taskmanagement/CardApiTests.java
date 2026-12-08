@@ -1,6 +1,8 @@
 package com.example.taskmanagement;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,13 +12,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * タスクの読み取り API のテスト。各テストの前にテストデータを入れ直す。
+ * タスクの API のテスト。各テストの前にテストデータを入れ直す。
  * 本番と同じ条件で読み込み漏れに気づけるように、テストには @Transactional を付けない。
  */
 @SpringBootTest
@@ -95,6 +99,45 @@ class CardApiTests {
 	void unknownCardReturnsNotFound() throws Exception {
 		mvc.perform(get("/api/cards/999"))
 			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void cardIsCreatedAtTheBottom() throws Exception {
+		postTitle(1, "\u3000テストを書く ")
+			.andExpect(status().isCreated())
+			.andExpect(content().json("""
+					{"id": 7, "listId": 1, "title": "テストを書く", "description": null,
+					 "dueDate": null, "priority": null, "position": 2, "labels": []}
+					""", JsonCompareMode.STRICT));
+
+		mvc.perform(get("/api/lists/1/cards"))
+			.andExpect(jsonPath("$[2].title").value("テストを書く"));
+	}
+
+	@Test
+	void firstCardOfListStartsAtZero() throws Exception {
+		postTitle(5, "荷造りをする")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.position").value(0));
+	}
+
+	@Test
+	void invalidTitleIsRejected() throws Exception {
+		postTitle(1, "\u3000").andExpect(status().isBadRequest());
+		postTitle(1, "あ".repeat(101)).andExpect(status().isBadRequest());
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
+	}
+
+	@Test
+	void cardForUnknownListReturnsNotFound() throws Exception {
+		postTitle(999, "荷造りをする")
+			.andExpect(status().isNotFound());
+	}
+
+	private ResultActions postTitle(long listId, String title) throws Exception {
+		return mvc.perform(post("/api/lists/" + listId + "/cards").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"title\": \"" + title + "\"}"));
 	}
 
 }

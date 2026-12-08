@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import type { Card } from './api/types';
 import App from './App';
 
 const responses: Record<string, unknown> = {
@@ -175,6 +176,52 @@ describe('リストの登録', () => {
     fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
 
     expect(screen.queryByRole('textbox', { name: 'リスト名' })).toBeNull();
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('タスクの登録', () => {
+  /** 「完了」の「+ タスクを追加」を押して、小窓を開く。 */
+  async function openDialog() {
+    const done = within(await screen.findByRole('region', { name: '完了' }));
+    fireEvent.click(done.getByRole('button', { name: '+ タスクを追加' }));
+    return within(screen.getByRole('dialog', { name: '「完了」にタスクを追加' }));
+  }
+
+  it('入力したタイトルを送り、小窓を閉じて表示する', async () => {
+    const cards: Card[] = [];
+    const bodies = { ...responses, '/api/lists/2/cards': cards };
+    const sent = renderWithServer('/boards/1', bodies, (body) => {
+      cards.push({
+        id: 7,
+        listId: 2,
+        title: String(body.title),
+        description: null,
+        dueDate: null,
+        priority: null,
+        position: 0,
+        labels: [],
+      });
+    });
+
+    const dialog = await openDialog();
+    expect(document.activeElement).toBe(dialog.getByRole('textbox', { name: 'タイトル' }));
+    type('タイトル', '荷造りをする');
+    fireEvent.click(dialog.getByRole('button', { name: '追加' }));
+
+    expect(await screen.findByText('荷造りをする')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sent).toEqual([{ path: '/api/lists/2/cards', body: { title: '荷造りをする' } }]);
+  });
+
+  it.each(['キャンセル', '閉じる'])('「%s」を押すと、何も追加しない', async (button) => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDialog();
+    type('タイトル', '荷造りをする');
+    fireEvent.click(dialog.getByRole('button', { name: button }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent).toEqual([]);
   });
 });

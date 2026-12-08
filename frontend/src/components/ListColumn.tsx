@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { getCards } from '../api/client';
 import type { TaskList } from '../api/types';
+import AddTaskDialog from './AddTaskDialog';
 import styles from './ListColumn.module.css';
 import Message from './Message';
 import TaskCard from './TaskCard';
@@ -9,6 +10,7 @@ import TaskCard from './TaskCard';
 /** ボード画面の 1 つの列。このリストのタスクを取得して、上から順に並べる。 */
 export default function ListColumn({ list }: { list: TaskList }) {
   const headingId = useId();
+  const [adding, setAdding] = useState(false);
   const { data: cards, isError } = useQuery({
     queryKey: ['cards', list.id],
     queryFn: () => getCards(list.id),
@@ -32,6 +34,10 @@ export default function ListColumn({ list }: { list: TaskList }) {
           ))}
         </div>
       )}
+      <button type="button" className={styles.add} onClick={() => setAdding(true)}>
+        + タスクを追加
+      </button>
+      {adding && <AddTaskDialog list={list} onClose={() => setAdding(false)} />}
     </section>
   );
 }
