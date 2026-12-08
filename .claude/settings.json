@@ -9,6 +9,15 @@
             "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|mcp__Claude_Browser__preview_start",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/port_guard.py\""
+          }
+        ]
       }
     ]
   }
