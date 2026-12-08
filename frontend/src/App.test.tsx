@@ -38,10 +38,10 @@ const responses: Record<string, unknown> = {
   ],
 };
 
-/** API を偽の応答に置き換えて、指定した URL の画面を表示する。登録 (POST) は失敗する。 */
+/** API を偽の応答に置き換えて、指定した URL の画面を表示する。登録と変更は失敗する。 */
 function renderAt(url: string, bodies: Record<string, unknown> = responses) {
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (init?.method === 'POST') {
+    if (init?.method) {
       return new Response(null, { status: 500 });
     }
     return path in bodies ? Response.json(bodies[path]) : new Response(null, { status: 404 });
@@ -49,7 +49,7 @@ function renderAt(url: string, bodies: Record<string, unknown> = responses) {
   renderApp(url);
 }
 
-/** 登録 (POST) も受け付ける偽の API で画面を表示し、送られた内容の一覧を返す。 */
+/** 登録と変更も受け付ける偽の API で画面を表示し、送られた内容の一覧を返す。 */
 function renderWithServer(
   url: string,
   bodies: Record<string, unknown>,
@@ -57,11 +57,11 @@ function renderWithServer(
 ) {
   const sent: { path: string; body: Record<string, unknown> }[] = [];
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (init?.method === 'POST') {
+    if (init?.method) {
       const body = JSON.parse(String(init.body)) as Record<string, unknown>;
       sent.push({ path, body });
       save(body);
-      return Response.json({}, { status: 201 });
+      return Response.json({}, { status: init.method === 'POST' ? 201 : 200 });
     }
     return Response.json(bodies[path]);
   });
@@ -278,6 +278,183 @@ describe('タスクの登録', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(sent).toEqual([]);
+  });
+});
+
+describe('名前の変更', () => {
+  /** 名前を押して入力欄を開き、文字を入力して返す。 */
+  async function edit(name: string, label: string, value: string) {
+    fireEvent.click(await screen.findByRole('button', { name }));
+    type(label, value);
+    return screen.getByRole('textbox', { name: label });
+  }
+
+  it('ボード名は、Enter で保存する', async () => {
+    const board = { id: 2, name: '引っ越し', lists: [] };
+    const sent = renderWithServer('/boards/2', { '/api/boards/2': board }, (body) => {
+      board.name = String(body.name);
+    });
+
+    const input = await edit('引っ越し', 'ボード名', ' 新居 ');
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(await screen.findByRole('button', { name: '新居' })).toBeDefined();
+    expect(sent).toEqual([{ path: '/api/boards/2', body: { name: '新居' } }]);
+  });
+
+  it('リスト名は、入力欄の外へ移ると保存する', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    fireEvent.blur(await edit('未着手', 'リスト名', 'これから'));
+
+    await vi.waitFor(() =>
+      expect(sent).toEqual([{ path: '/api/lists/1', body: { name: 'これから' } }]),
+    );
+  });
+
+  it('日本語の変換を決める Enter では、保存しない', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const input = await edit('未着手', 'リスト名', 'これから');
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+
+    expect(screen.getByRole('textbox', { name: 'リスト名' })).toBeDefined();
+    expect(sent).toEqual([]);
+  });
+
+  it('Esc で取り消すと、何も送らない', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    fireEvent.keyDown(await edit('未着手', 'リスト名', 'これから'), { key: 'Escape' });
+
+    expect(screen.getByRole('button', { name: '未着手' })).toBeDefined();
+    expect(sent).toEqual([]);
+  });
+
+  it('空の名前は送らず、元の名前に戻す', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    fireEvent.blur(await edit('未着手', 'リスト名', '　'));
+
+    expect(screen.getByRole('button', { name: '未着手' })).toBeDefined();
+    expect(screen.getByRole('alert').textContent).toBe(
+      '変更していません。リスト名を入力してください。',
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('保存に失敗したことを表示し、入力は残す (N-06)', async () => {
+    renderAt('/boards/1');
+
+    fireEvent.keyDown(await edit('未着手', 'リスト名', 'これから'), { key: 'Enter' });
+
+    expect(await screen.findByText('保存できませんでした。')).toBeDefined();
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'リスト名' }).value).toBe(
+      'これから',
+    );
+  });
+});
+
+describe('タスク詳細', () => {
+  async function openDetail() {
+    fireEvent.click(await screen.findByRole('button', { name: '画面設計をする' }));
+    return within(screen.getByRole('dialog', { name: '「未着手」のタスク' }));
+  }
+
+  const current = {
+    title: '画面設計をする',
+    description: null,
+    dueDate: '2026-12-11',
+    priority: 'medium',
+    labelIds: [5],
+  };
+
+  it('今の内容を表示する', async () => {
+    renderAt('/boards/1');
+
+    const dialog = await openDetail();
+
+    expect(dialog.getByRole<HTMLInputElement>('textbox', { name: 'タイトル' }).value).toBe(
+      '画面設計をする',
+    );
+    expect(dialog.getByLabelText<HTMLInputElement>('期限').value).toBe('2026-12-11');
+    expect(dialog.getByRole<HTMLInputElement>('radio', { name: '中' }).checked).toBe(true);
+    expect((await dialog.findByRole<HTMLInputElement>('checkbox', { name: '青' })).checked).toBe(
+      true,
+    );
+  });
+
+  it('変えるたびに、全体の内容を送る (N-02)', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDetail();
+    fireEvent.click(await dialog.findByRole('checkbox', { name: '赤' }));
+    fireEvent.click(dialog.getByRole('radio', { name: '高' }));
+    fireEvent.click(dialog.getByRole('button', { name: '解除' }));
+
+    await vi.waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent.map((request) => request.path)).toEqual(Array(3).fill('/api/cards/1'));
+    expect(sent[0].body).toEqual({ ...current, labelIds: [5, 1] });
+    expect(sent[2].body).toEqual({ ...current, labelIds: [5, 1], priority: 'high', dueDate: null });
+  });
+
+  it('タイトルと説明は、入力欄の外へ移ると送る', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDetail();
+    type('タイトル', ' 画面を直す ');
+    expect(sent).toEqual([]);
+    fireEvent.blur(dialog.getByRole('textbox', { name: 'タイトル' }));
+    type('説明', '詳細の画面を足す。');
+    fireEvent.blur(dialog.getByRole('textbox', { name: '説明' }));
+
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1].body).toEqual({
+      ...current,
+      title: '画面を直す',
+      description: '詳細の画面を足す。',
+    });
+  });
+
+  it('空のタイトルは送らず、元に戻す', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDetail();
+    type('タイトル', ' ');
+    fireEvent.blur(dialog.getByRole('textbox', { name: 'タイトル' }));
+
+    expect(dialog.getByRole<HTMLInputElement>('textbox', { name: 'タイトル' }).value).toBe(
+      '画面設計をする',
+    );
+    expect(dialog.getByRole('alert').textContent).toContain('変更していません');
+    expect(sent).toEqual([]);
+  });
+
+  it('「×」を押すと、入力中の内容を保存してから閉じる', async () => {
+    const sent = renderWithServer('/boards/1', responses, () => {});
+
+    const dialog = await openDetail();
+    dialog.getByRole('textbox', { name: '説明' }).focus();
+    type('説明', 'メモ');
+    fireEvent.click(dialog.getByRole('button', { name: '閉じる' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(sent[0].body).toEqual({ ...current, description: 'メモ' });
+  });
+
+  it('保存に失敗したら閉じずに知らせ、保存せずに閉じることもできる (N-06)', async () => {
+    renderAt('/boards/1');
+
+    const dialog = await openDetail();
+    fireEvent.click(dialog.getByRole('radio', { name: '高' }));
+    expect(await dialog.findByText('保存できませんでした。')).toBeDefined();
+
+    fireEvent.click(dialog.getByRole('button', { name: '閉じる' }));
+    await Promise.resolve();
+    expect(screen.getByRole('dialog')).toBeDefined();
+
+    fireEvent.click(dialog.getByRole('button', { name: '保存せずに閉じる' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

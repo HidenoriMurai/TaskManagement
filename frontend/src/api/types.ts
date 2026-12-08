@@ -23,8 +23,8 @@ export type Label = {
   color: LabelColor;
 };
 
-/** タスクを登録するときに送る形。 */
-export type NewCard = {
+/** タスクを登録、変更するときに送る形。 */
+export type CardContent = {
   title: string;
   description: string | null;
   dueDate: string | null;

@@ -3,13 +3,14 @@ import { isOverdue } from '../utils/date';
 import { LABEL_NAMES, PRIORITY_NAMES } from '../utils/names';
 import styles from './TaskCard.module.css';
 
-/** ボード画面のタスク 1 件。ラベル、タイトル、優先度、期限を表示する (F-34)。 */
-export default function TaskCard({ card }: { card: Card }) {
+/** ボード画面のタスク 1 件。ラベル、タイトル、優先度、期限を表示し (F-34)、押すと詳細を開く。 */
+export default function TaskCard({ card, onOpen }: { card: Card; onOpen: () => void }) {
   const { labels, priority, dueDate } = card;
   const overdue = dueDate !== null && isOverdue(dueDate);
 
   return (
-    <article className={styles.card}>
+    // カードのどこを押しても開く。キーボードでは、タイトルのボタンで開く
+    <article className={styles.card} onClick={onOpen}>
       {labels.length > 0 && (
         <div className={styles.labels}>
           {labels.map((label) => (
@@ -23,7 +24,9 @@ export default function TaskCard({ card }: { card: Card }) {
           ))}
         </div>
       )}
-      <div>{card.title}</div>
+      <button type="button" className={styles.title}>
+        {card.title}
+      </button>
       {(priority || dueDate) && (
         <div className={styles.meta}>
           {/* 色と文字の両方で見分けられるようにする (F-35) */}
