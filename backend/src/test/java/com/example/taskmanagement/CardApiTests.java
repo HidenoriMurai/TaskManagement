@@ -158,6 +158,28 @@ class CardApiTests {
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
 	}
 
+	/** 期限は「年-月-日」の文字だけを受け付ける。 */
+	@ParameterizedTest
+	@ValueSource(strings = { "5", "[2026, 12, 20]", "\"2026-12-20T10:00:00Z\"", "\"2026-12-20T10:00:00\"",
+			"\"2026/12/20\"" })
+	void dueDateInAnotherFormIsRejected(String dueDate) throws Exception {
+		postCard(1, "{\"title\": \"荷造りをする\", \"dueDate\": " + dueDate + "}").andExpect(status().isBadRequest());
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM cards", Integer.class)).isEqualTo(6);
+	}
+
+	/** 改行しない空白 (U+00A0、U+2007、U+202F) も、空白として扱う (N-04)。 */
+	@ParameterizedTest
+	@ValueSource(strings = { "\u00a0", "\u2007", "\u202f", "\ufeff" })
+	void noBreakSpaceIsTreatedAsSpace(String space) throws Exception {
+		postTitle(1, space).andExpect(status().isBadRequest());
+
+		postCard(5, "{\"title\": \"" + space + "荷造り" + space + "\", \"description\": \"" + space + "\"}")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.title").value("荷造り"))
+			.andExpect(jsonPath("$.description").doesNotExist());
+	}
+
 	@Test
 	void cardIsUpdated() throws Exception {
 		String expected = """
