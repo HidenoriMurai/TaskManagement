@@ -59,6 +59,11 @@
   border: none;
 }
 
+/* 「解除」を、見出しではなく日付の欄の高さにそろえる */
+.dueDate {
+  align-items: flex-end;
+}
+
 .field legend {
   margin-bottom: 6px;
   padding: 0;

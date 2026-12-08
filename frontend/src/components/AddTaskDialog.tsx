@@ -112,7 +112,7 @@ export default function AddTaskDialog({ list, onClose }: { list: TaskList; onClo
           )}
         </fieldset>
 
-        <div className={styles.field}>
+        <div className={`${styles.field} ${styles.dueDate}`}>
           <label className={styles.caption}>
             期限
             <input
